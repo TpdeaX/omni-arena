@@ -135,6 +135,7 @@ export const CIRCUIT_IDS: StandaloneGameId[] = [
   'memory2d',
   'snake2d',
   'sniper2d',
+  'osu2d',
 ];
 
 export const ACADEMY_IDS: StandaloneGameId[] = [
@@ -153,6 +154,7 @@ export const ACADEMY_IDS: StandaloneGameId[] = [
   'nonogram2d',
   'logicseq2d',
   'memorypath2d',
+  'wordbomb2d',
   // NeuroLab (7 disciplinas científicas)
   'mackworth2d',
   'chainmath2d',
@@ -2148,6 +2150,99 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
       },
       practice: 'Entrena velocidad de clic y discriminación visual sin perder escudos.',
       challenge: 'Mide reacción en ms y precisión para tu eje de Puntería.',
+    },
+  },
+
+  wordbomb2d: {
+    id: 'wordbomb2d',
+    title: 'BOMBA LÉXICA',
+    subtitle: 'Completar Palabras ES / EN',
+    dimension: '2D',
+    category: 'academy',
+    academyGroup: 'iq',
+    supportsInfinite: true,
+    axis: 'logic',
+    accent: '#F59E0B',
+    accentSoft: 'rgba(245, 158, 11, 0.16)',
+    controlsPC: 'Escribe cualquier palabra válida y pulsa Enter',
+    controlsTouch: 'Teclea una palabra con las letras y pulsa ENVIAR',
+    description:
+      'Recibes 1, 2 o 3 letras y debes completar cualquier palabra real del diccionario en español o inglés antes de que explote la mecha.',
+    keywords: ['word bomb', 'palabras', 'diccionario', 'vocabulario', 'ingles', 'espanol'],
+    guide: {
+      objective:
+        'Evita que explote la bomba escribiendo cualquier palabra válida del diccionario (ES o EN) que contenga las 1 a 3 letras mostradas.',
+      howToPlay: [
+        'Observa el fragmento de 1, 2 o 3 letras en el centro (por ejemplo TR, CON o A) y el tiempo restante de la mecha.',
+        'Escribe cualquier palabra real del diccionario que contenga esas letras en cualquier posición (inicio, medio o final) y pulsa Enter.',
+        'No puedes repetir palabras ya usadas en la partida; completar las 26 letras del abecedario te da +1 escudo.',
+      ],
+      sectionTutorials: [
+        {
+          name: 'Diccionario libre (ES / EN / Mixto)',
+          tip: 'Cambia entre Español, English o Bilingüe (ES+EN) arriba a la derecha. Acepta tildes o sin tildes automáticamente.',
+        },
+        {
+          name: 'Bono de longitud y abecedario',
+          tip: 'Las palabras largas y rápidas dan más puntos. Iluminar las 26 letras A-Z restaura un escudo.',
+        },
+      ],
+      controls: [
+        { keys: ['Teclado', 'Enter'], touch: 'Teclado + ENVIAR', action: 'Enviar palabra al diccionario', tone: 'primary' },
+        { keys: ['Botón'], touch: 'Tocar SALTAR', action: 'Cambiar fragmento (-1 escudo)', tone: 'danger' },
+      ],
+      example: {
+        frames: [
+          makeFrame(
+            '#F59E0B',
+            '<rect x="52" y="42" width="216" height="96" rx="12" fill="none" stroke="#F59E0B" stroke-width="2"/><text x="160" y="76" text-anchor="middle" fill="#F59E0B" font-size="22" font-weight="800">TR</text><text x="160" y="106" text-anchor="middle" fill="var(--ink-primary)" font-size="13">TRABAJO · ESTRELLA · TRAIN</text>',
+            'No hay una única palabra: sirve cualquiera del diccionario que contenga TR.'
+          ),
+        ],
+      },
+      practice: 'Practica fluidez léxica bilingüe sin perder escudos si la mecha se agota.',
+      challenge: 'Mide velocidad de evocación verbal y vocabulario para tu eje de Lógica.',
+    },
+  },
+
+  osu2d: {
+    id: 'osu2d',
+    title: 'PULSO CIRCULAR',
+    subtitle: 'Ritmo & Puntería Osu! 2D',
+    dimension: '2D',
+    category: 'dexterity2d',
+    supportsInfinite: true,
+    axis: 'rhythm',
+    accent: '#EC4899',
+    accentSoft: 'rgba(236, 72, 153, 0.16)',
+    controlsPC: 'Clic o Z / X sobre cada círculo al cerrar el anillo',
+    controlsTouch: 'Toca cada círculo al ritmo del compás y desliza en sliders',
+    description:
+      'Acierta círculos numerados y sliders al compás de la base electrónica justo cuando el anillo exterior toca el borde.',
+    keywords: ['osu', 'ritmo', 'punteria', 'circulos', 'sliders', 'precision'],
+    guide: {
+      objective:
+        'Pulsa cada círculo numerado (1, 2, 3...) justo cuando su anillo exterior se cierre sobre él para sumar 300, 100 o 50 puntos.',
+      howToPlay: [
+        'Sigue las líneas guía y apunta al círculo cuyo anillo exterior está por cerrarse.',
+        'Haz clic (o mantén el cursor encima y pulsa Z / X) en el instante exacto del compás.',
+        'En los sliders alargados, mantén pulsado y desliza acompañando la bola hasta el final.',
+      ],
+      controls: [
+        { keys: ['Clic', 'Z', 'X'], touch: 'Tocar círculo', action: 'Golpear al ritmo (300/100/50)', tone: 'primary' },
+        { keys: ['Arrastrar'], touch: 'Deslizar dedo', action: 'Seguir sliders', tone: 'default' },
+      ],
+      example: {
+        frames: [
+          makeFrame(
+            '#EC4899',
+            '<circle cx="105" cy="90" r="34" fill="none" stroke="#EC4899" stroke-width="2" stroke-dasharray="4 3"/><circle cx="105" cy="90" r="20" fill="#EC4899" stroke="#fff" stroke-width="2.5"/><text x="105" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">1</text><line x1="125" y1="90" x2="195" y2="90" stroke="var(--ink-muted)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="215" cy="90" r="20" fill="#00E5FF" stroke="#fff" stroke-width="2.5"/><text x="215" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">2</text>',
+            'Golpea cuando el anillo exterior alcance el borde del círculo.'
+          ),
+        ],
+      },
+      practice: 'Entrena lectura de compás y puntería Osu! sin perder escudos por fallos.',
+      challenge: 'Evalúa precisión en milisegundos y puntería para tus ejes de Ritmo y Puntería.',
     },
   },
 };

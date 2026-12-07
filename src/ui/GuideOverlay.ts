@@ -51,6 +51,8 @@ export function getModeIconSvg(id: GameModeId, size = 22): string {
       return Icons.brainNBack(size);
     case 'pulse2d':
       return Icons.sonicRing(size);
+    case 'osu2d':
+      return Icons.target2d(size);
     case 'chess2d':
       return Icons.chess(size);
     case 'checkers2d':
@@ -94,6 +96,8 @@ export function getModeIconSvg(id: GameModeId, size = 22): string {
     case 'symbolspeed2d':
       return Icons.symbolSpeed(size);
     case 'verbal2d':
+      return Icons.verbal(size);
+    case 'wordbomb2d':
       return Icons.verbal(size);
     default:
       return Icons.omni(size);

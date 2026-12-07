@@ -43,6 +43,8 @@ import { MultipleObjectTrack2DGame } from './MultipleObjectTrack2DGame';
 import { Pathfinder2DGame } from './Pathfinder2DGame';
 import { SymbolSpeed2DGame } from './SymbolSpeed2DGame';
 import { VerbalFluency2DGame } from './VerbalFluency2DGame';
+import { WordBomb2DGame } from './WordBomb2DGame';
+import { Osu2DGame } from './Osu2DGame';
 
 export function createMiniGame(id: StandaloneGameId, isSlice: boolean): MiniGame {
   switch (id) {
@@ -82,6 +84,8 @@ export function createMiniGame(id: StandaloneGameId, isSlice: boolean): MiniGame
       return new NeonSnake2DGame(isSlice);
     case 'sniper2d':
       return new PrecisionTarget2DGame(isSlice);
+    case 'osu2d':
+      return new Osu2DGame(isSlice);
     // 15 Academias Guiadas
     case 'chess2d':
       return new ChessAcademyGame(isSlice);
@@ -113,6 +117,8 @@ export function createMiniGame(id: StandaloneGameId, isSlice: boolean): MiniGame
       return new LogicSeq2DGame(isSlice);
     case 'memorypath2d':
       return new MemoryPath2DGame(isSlice);
+    case 'wordbomb2d':
+      return new WordBomb2DGame(isSlice);
     // 7 Disciplinas NeuroLab (NeuroNation++)
     case 'mackworth2d':
       return new MackworthClock2DGame(isSlice);

@@ -50,7 +50,8 @@ export type GameModeId =
   | 'schulte2d'
   | 'nback2d'
   | 'pulse2d'
-  // Academias Guiadas (15)
+  | 'osu2d'
+  // Academias Guiadas (16)
   | 'chess2d'
   | 'checkers2d'
   | 'poker2d'
@@ -66,6 +67,7 @@ export type GameModeId =
   | 'nonogram2d'
   | 'logicseq2d'
   | 'memorypath2d'
+  | 'wordbomb2d'
   // NeuroLab (7 disciplinas científicas NeuroNation++)
   | 'mackworth2d'
   | 'chainmath2d'

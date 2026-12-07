@@ -31,6 +31,7 @@ export const ACADEMY_SHIELD_IDS = new Set<GameModeId>([
   'pathfinder2d',
   'symbolspeed2d',
   'verbal2d',
+  'wordbomb2d',
 ]);
 
 const DIFFICULTY_ORDER: DifficultyId[] = [

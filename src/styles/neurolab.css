@@ -1287,3 +1287,44 @@
   border-radius: 3px;
   padding: 0 2px;
 }
+
+
+/* ==================== OSU! 4 MODES BAR ==================== */
+
+.oa-osu-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.oa-osu-modebar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  z-index: 2;
+}
+
+.oa-osu-mode-btn {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.oa-osu-mode-btn.active {
+  background: rgba(236, 72, 153, 0.18);
+  border-color: #EC4899;
+  color: var(--ink-primary);
+}

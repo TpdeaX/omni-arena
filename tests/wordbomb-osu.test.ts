@@ -11,8 +11,14 @@ import {
 import {
   createOsuGeneratorState,
   judgeOsuTiming,
+  scheduleCatchFruitsAhead,
+  scheduleManiaNotesAhead,
   scheduleOsuNotesAhead,
+  scheduleTaikoNotesAhead,
+  type CatchFruit,
+  type ManiaNote,
   type OsuNote,
+  type TaikoNote,
 } from '../src/games/osu/osuBeatmap.ts';
 
 test('wordBombEngine: diccionarios ES y EN cargados con > 600 palabras cada uno', () => {
@@ -85,4 +91,21 @@ test('osuBeatmap: scheduleOsuNotesAhead genera círculos y sliders dentro de lí
       assert.ok(n.endTime > n.hitTime);
     }
   }
+});
+
+test('osuBeatmap: Taiko, Catch y Mania 4K generan notas válidas para los 4 modos', () => {
+  const taiko: TaikoNote[] = [];
+  scheduleTaikoNotesAhead(taiko, createOsuGeneratorState(0.5), 8.0, 0.5, 1.1);
+  assert.ok(taiko.length >= 10);
+  assert.ok(taiko.every((n) => ['don', 'kat', 'big_don', 'big_kat'].includes(n.kind)));
+
+  const fruits: CatchFruit[] = [];
+  scheduleCatchFruitsAhead(fruits, createOsuGeneratorState(0.5), 8.0, 0.5, 1.1);
+  assert.ok(fruits.length >= 10);
+  assert.ok(fruits.every((f) => f.x >= 0.12 && f.x <= 0.88));
+
+  const mania: ManiaNote[] = [];
+  scheduleManiaNotesAhead(mania, createOsuGeneratorState(0.5), 8.0, 0.5, 1.1);
+  assert.ok(mania.length >= 10);
+  assert.ok(mania.every((m) => m.lane >= 0 && m.lane <= 3 && m.endTime >= m.hitTime));
 });

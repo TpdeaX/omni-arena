@@ -2208,29 +2208,40 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
   osu2d: {
     id: 'osu2d',
     title: 'PULSO CIRCULAR',
-    subtitle: 'Ritmo & Puntería Osu! 2D',
+    subtitle: 'Osu! 4 Modos (Standard · Taiko · Catch · Mania)',
     dimension: '2D',
     category: 'dexterity2d',
     supportsInfinite: true,
     axis: 'rhythm',
     accent: '#EC4899',
     accentSoft: 'rgba(236, 72, 153, 0.16)',
-    controlsPC: 'Clic o Z / X sobre cada círculo al cerrar el anillo',
-    controlsTouch: 'Toca cada círculo al ritmo del compás y desliza en sliders',
+    controlsPC: 'Clic / Z-X (Standard) · D/F/J/K (Taiko/Mania) · A/D + Shift (Catch)',
+    controlsTouch: 'Tocar círculos, tambor o carriles; deslizar en Catch y Sliders',
     description:
-      'Acierta círculos numerados y sliders al compás de la base electrónica justo cuando el anillo exterior toca el borde.',
-    keywords: ['osu', 'ritmo', 'punteria', 'circulos', 'sliders', 'precision'],
+      'Incluye los 4 modos clásicos de Osu!: Standard (círculos, sliders y spinners), Taiko (tambor Don/Kat), Catch (atrapa frutas) y Mania 4K.',
+    keywords: ['osu', 'standard', 'taiko', 'catch', 'mania', 'ritmo', 'punteria', 'sliders'],
     guide: {
       objective:
-        'Pulsa cada círculo numerado (1, 2, 3...) justo cuando su anillo exterior se cierre sobre él para sumar 300, 100 o 50 puntos.',
+        'Domina los 4 modos de Osu! al compás: Standard, Taiko, Catch y Mania 4K, cambiando libremente desde la barra superior.',
       howToPlay: [
-        'Sigue las líneas guía y apunta al círculo cuyo anillo exterior está por cerrarse.',
-        'Haz clic (o mantén el cursor encima y pulsa Z / X) en el instante exacto del compás.',
-        'En los sliders alargados, mantén pulsado y desliza acompañando la bola hasta el final.',
+        'Standard: golpea círculos (Clic o Z/X) al cerrar el anillo, desliza en sliders y gira rápido en los Spinners.',
+        'Taiko y Mania 4K: en Taiko golpea Don rojo (F/J) y Kat azul (D/K); en Mania 4K usa D-F-J-K incluyendo notas largas.',
+        'Catch: mueve la bandeja (A/D o flechas + Shift dash, o arrastra) para atrapar frutas al ritmo y activar Hyper.',
+      ],
+      sectionTutorials: [
+        {
+          name: 'Standard (Círculos, Sliders y Spinners)',
+          tip: 'Usa Z/X con la mano izquierda mientras apuntas con el ratón para cadenas rápidas y gira en círculos durante los Spinners.',
+        },
+        {
+          name: 'Taiko · Catch · Mania 4K',
+          tip: 'Cambia de modo en la barra superior en cualquier momento sin perder tu racha ni puntuación.',
+        },
       ],
       controls: [
-        { keys: ['Clic', 'Z', 'X'], touch: 'Tocar círculo', action: 'Golpear al ritmo (300/100/50)', tone: 'primary' },
-        { keys: ['Arrastrar'], touch: 'Deslizar dedo', action: 'Seguir sliders', tone: 'default' },
+        { keys: ['Clic', 'Z', 'X'], touch: 'Tocar / Girar', action: 'Standard: círculos, sliders y spinners', tone: 'primary' },
+        { keys: ['D', 'F', 'J', 'K'], touch: 'Tocar carril / tambor', action: 'Taiko (Don/Kat) y Mania 4K', tone: 'default' },
+        { keys: ['A / D', 'Shift'], touch: 'Arrastrar bandeja', action: 'Catch: atrapar frutas al compás', tone: 'default' },
       ],
       example: {
         frames: [

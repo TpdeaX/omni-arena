@@ -1,20 +1,51 @@
+export type OsuModeId = 'standard' | 'taiko' | 'catch' | 'mania';
+
 export type OsuHitGrade = '300' | '100' | '50' | 'miss';
 
 export interface OsuNote {
   id: number;
-  kind: 'circle' | 'slider';
+  kind: 'circle' | 'slider' | 'spinner';
   x: number; // normalized 0.14..0.86
   y: number; // normalized 0.18..0.82
   endX?: number;
   endY?: number;
   hitTime: number; // seconds from start
-  endTime: number; // equals hitTime for circle, > hitTime for slider
+  endTime: number; // equals hitTime for circle, > hitTime for slider/spinner
   comboNum: number;
   colorIdx: number;
   pitchHz: number;
   judged: boolean;
   sliderActive?: boolean;
   sliderBroken?: boolean;
+  spinnerProgress?: number; // 0..1
+  spinnerRequiredSpins?: number;
+  spinnerLastAngle?: number;
+  spinnerAccumRad?: number;
+}
+
+export interface TaikoNote {
+  id: number;
+  kind: 'don' | 'kat' | 'big_don' | 'big_kat';
+  hitTime: number;
+  judged: boolean;
+}
+
+export interface CatchFruit {
+  id: number;
+  kind: 'fruit' | 'drop' | 'hyper';
+  x: number; // normalized 0.1..0.9
+  hitTime: number;
+  colorIdx: number;
+  judged: boolean;
+}
+
+export interface ManiaNote {
+  id: number;
+  lane: number; // 0..3
+  hitTime: number;
+  endTime: number; // > hitTime for hold notes
+  judged: boolean;
+  holding?: boolean;
 }
 
 export interface OsuJudgment {
@@ -25,7 +56,6 @@ export interface OsuJudgment {
   hit: boolean;
 }
 
-// Pentatonic / minor synth frequencies for musical flow
 const MELODY_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
 export function judgeOsuTiming(dtSec: number): OsuJudgment {
@@ -71,7 +101,7 @@ export function createOsuGeneratorState(startDelaySec = 1.15): OsuGeneratorState
 }
 
 /**
- * Schedules Osu! circles and sliders ahead of current trackTime.
+ * Schedules osu!standard circles, sliders, and occasional spinners.
  */
 export function scheduleOsuNotesAhead(
   notes: OsuNote[],
@@ -89,7 +119,29 @@ export function scheduleOsuNotesAhead(
       state.colorIdx = (state.colorIdx + 1) % 4;
     }
 
-    // Decide pattern: single circle, burst (2-3 quick notes), or slider
+    // Periodic Spinner every 14 steps
+    if (step > 0 && step % 14 === 0) {
+      const spinDur = Math.max(1.8, beatDur * 3.5);
+      notes.push({
+        id: state.nextId++,
+        kind: 'spinner',
+        x: 0.5,
+        y: 0.5,
+        hitTime: state.nextTime,
+        endTime: state.nextTime + spinDur,
+        comboNum: 1,
+        colorIdx: state.colorIdx,
+        pitchHz: MELODY_HZ[0],
+        judged: false,
+        spinnerProgress: 0,
+        spinnerRequiredSpins: Math.max(3, Math.round(3 + intensity * 1.5)),
+        spinnerAccumRad: 0,
+      });
+      state.nextTime += spinDur + beatDur * 1.2;
+      state.phraseStep += 1;
+      continue;
+    }
+
     const roll = rng();
     const allowBurst = intensity >= 0.9 && step % 4 === 2 && roll < 0.45;
     const allowSlider = !allowBurst && step % 3 === 1 && roll < 0.35;
@@ -125,7 +177,6 @@ export function scheduleOsuNotesAhead(
       continue;
     }
 
-    // Smooth jump to next position
     const jumpDist = 0.16 + rng() * Math.min(0.24, 0.14 + intensity * 0.07);
     state.angle += (rng() - 0.5) * 2.1;
     let nx = state.lastX + Math.cos(state.angle) * jumpDist;
@@ -181,6 +232,140 @@ export function scheduleOsuNotesAhead(
       state.nextTime += beatDur;
     }
 
+    state.phraseStep += 1;
+  }
+}
+
+/**
+ * Schedules osu!taiko Don (red) and Kat (blue) drum notes.
+ */
+export function scheduleTaikoNotesAhead(
+  notes: TaikoNote[],
+  state: OsuGeneratorState,
+  untilTime: number,
+  beatDur: number,
+  intensity: number,
+  rng: () => number = Math.random
+): void {
+  while (state.nextTime <= untilTime) {
+    const step = state.phraseStep;
+    const isBig = step % 8 === 0;
+    const roll = rng();
+
+    if (intensity >= 1.0 && step % 4 === 2 && roll < 0.5) {
+      // Double or triple stream (don-don-kat)
+      const count = intensity >= 1.25 ? 3 : 2;
+      for (let i = 0; i < count; i++) {
+        notes.push({
+          id: state.nextId++,
+          kind: i === count - 1 && roll < 0.25 ? 'kat' : 'don',
+          hitTime: state.nextTime,
+          judged: false,
+        });
+        state.nextTime += beatDur * 0.5;
+      }
+      state.nextTime += beatDur * 0.5;
+    } else {
+      const isKat = roll < 0.42;
+      notes.push({
+        id: state.nextId++,
+        kind: isBig ? (isKat ? 'big_kat' : 'big_don') : isKat ? 'kat' : 'don',
+        hitTime: state.nextTime,
+        judged: false,
+      });
+      state.nextTime += beatDur;
+    }
+    state.phraseStep += 1;
+  }
+}
+
+/**
+ * Schedules osu!catch (Catch the Beat) fruits and juice drops.
+ */
+export function scheduleCatchFruitsAhead(
+  fruits: CatchFruit[],
+  state: OsuGeneratorState,
+  untilTime: number,
+  beatDur: number,
+  intensity: number,
+  rng: () => number = Math.random
+): void {
+  while (state.nextTime <= untilTime) {
+    const step = state.phraseStep;
+    const maxStepDist = Math.min(0.32, 0.16 + intensity * 0.08);
+    const dir = rng() < 0.5 ? -1 : 1;
+    let nx = state.lastX + dir * (0.08 + rng() * maxStepDist);
+    if (nx < 0.12 || nx > 0.88) {
+      nx = clampNorm(state.lastX - dir * 0.18, 0.12, 0.88);
+    }
+
+    const isHyper = step % 7 === 0 && rng() < 0.65;
+    fruits.push({
+      id: state.nextId++,
+      kind: isHyper ? 'hyper' : 'fruit',
+      x: nx,
+      hitTime: state.nextTime,
+      colorIdx: state.phraseStep % 4,
+      judged: false,
+    });
+
+    // Optional small juice drop halfway between beats
+    if (step % 2 === 1 && rng() < 0.55) {
+      const midX = clampNorm((state.lastX + nx) * 0.5, 0.12, 0.88);
+      fruits.push({
+        id: state.nextId++,
+        kind: 'drop',
+        x: midX,
+        hitTime: state.nextTime - beatDur * 0.5,
+        colorIdx: state.phraseStep % 4,
+        judged: false,
+      });
+    }
+
+    state.lastX = nx;
+    state.nextTime += beatDur;
+    state.phraseStep += 1;
+  }
+}
+
+/**
+ * Schedules osu!mania 4K tap and hold notes across 4 lanes (D, F, J, K).
+ */
+export function scheduleManiaNotesAhead(
+  notes: ManiaNote[],
+  state: OsuGeneratorState,
+  untilTime: number,
+  beatDur: number,
+  intensity: number,
+  rng: () => number = Math.random
+): void {
+  while (state.nextTime <= untilTime) {
+    const step = state.phraseStep;
+    const lane = Math.floor(rng() * 4);
+    const isHold = step % 5 === 2 && rng() < 0.45;
+    const holdDur = isHold ? beatDur : 0;
+
+    notes.push({
+      id: state.nextId++,
+      lane,
+      hitTime: state.nextTime,
+      endTime: state.nextTime + holdDur,
+      judged: false,
+    });
+
+    // Occasional chord (2 simultaneous notes) on higher intensity
+    if (!isHold && intensity >= 1.0 && step % 4 === 0 && rng() < 0.45) {
+      const secondLane = (lane + 1 + Math.floor(rng() * 3)) % 4;
+      notes.push({
+        id: state.nextId++,
+        lane: secondLane,
+        hitTime: state.nextTime,
+        endTime: state.nextTime,
+        judged: false,
+      });
+    }
+
+    state.nextTime += isHold ? beatDur * 1.5 : beatDur * (intensity >= 1.25 && rng() < 0.35 ? 0.5 : 1);
     state.phraseStep += 1;
   }
 }

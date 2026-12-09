@@ -1,0 +1,352 @@
+/*
+ * GuideOverlay en pasos ("Paso X de N"): el tutorial es lo primero que se ve en cada juego.
+ * Cabe en 1280x720 sin scroll: encabezado y pie fijos; solo el cuerpo cede si un juego trae más texto.
+ * Usa los mismos tokens y clases oa-* que el resto de Arena (día y noche).
+ */
+
+.oa-guide-modal.oa-guide-wizard {
+  width: min(1040px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 14px 22px 12px;
+  gap: 8px;
+  overflow: clip;
+}
+
+.oa-guide-wizard .oa-guide-head,
+.oa-guide-wizard .oa-guide-tabs,
+.oa-guide-wizard .oa-guide-foot {
+  flex: none;
+}
+
+/* ----- Pestañas = pasos ----- */
+.oa-guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.oa-guide-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: border-color 0.16s ease-out, background-color 0.16s ease-out, color 0.16s ease-out;
+}
+
+.oa-guide-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.oa-guide-tab.is-active {
+  border-color: var(--isom-course);
+  background: var(--isom-course-soft);
+  color: var(--ink-primary);
+}
+
+.oa-guide-tab-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.oa-guide-tab.is-active .oa-guide-tab-num {
+  border-color: var(--isom-course);
+  background: var(--isom-course);
+  color: var(--isom-course-ink);
+}
+
+.oa-guide-step-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.oa-guide-step-count {
+  margin-right: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.oa-guide-step-nav .oa-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ----- Cuerpo en dos columnas ----- */
+.oa-guide-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.oa-guide-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  animation: oaGuidePanelIn 0.2s ease-out;
+}
+
+.oa-guide-panel[hidden] {
+  display: none;
+}
+
+.oa-guide-panel--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@keyframes oaGuidePanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oa-guide-panel {
+    animation-name: oaGuidePanelFade;
+  }
+  @keyframes oaGuidePanelFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.oa-guide-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Encabezado de bloque: chip de ícono + título + separador inferior */
+.oa-guide-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.oa-guide-box-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.oa-guide-box-head .oa-guide-sec-head {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.oa-guide-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--isom-course-soft);
+  color: var(--isom-course);
+}
+
+.oa-guide-wizard .oa-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oa-guide-wizard .oa-guide-sec-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+/* Cómo se juega: una tarjeta por paso, con número como identificador */
+.oa-guide-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oa-guide-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+  line-height: 1.38;
+  color: var(--ink-primary);
+}
+
+.oa-guide-step-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--isom-course-soft);
+  color: var(--isom-course);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.oa-guide-wizard .oa-guide-compare {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-strong);
+  line-height: 1.4;
+}
+
+.oa-guide-wizard .oa-guide-frame-stage svg {
+  max-width: 100%;
+  max-height: 170px;
+}
+
+.oa-guide-wizard .oa-guide-frame-nav {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.oa-guide-wizard .oa-guide-frame-nav .oa-btn {
+  min-width: 36px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 4px 8px;
+}
+
+/* Controles y secciones: tarjetas apiladas */
+.oa-guide-wizard .oa-guide-sections-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+
+/* ----- Pie fijo: dificultad, opciones y acciones ----- */
+.oa-guide-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.oa-guide-wizard .oa-guide-diff-row {
+  gap: 6px;
+}
+
+/* Etiqueta y escala en una sola línea: ahorra altura en el pie. */
+.oa-guide-wizard .oa-guide-diff-btn {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+}
+
+.oa-guide-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.oa-guide-foot-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-width: 0;
+}
+
+.oa-guide-wizard .oa-guide-infinite-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.oa-guide-wizard .oa-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.oa-guide-wizard .oa-guide-cta {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+@media (max-width: 720px) {
+  .oa-guide-modal.oa-guide-wizard {
+    padding: 12px 12px 10px;
+  }
+  .oa-guide-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oa-guide-step-nav {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .oa-guide-tab {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+  .oa-guide-wizard .oa-guide-frame-nav .oa-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .oa-guide-wizard .oa-guide-actions {
+    width: 100%;
+  }
+  .oa-guide-wizard .oa-guide-cta {
+    flex: 1 1 100%;
+  }
+}

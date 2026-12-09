@@ -15,7 +15,8 @@ import {
   StandaloneGameId,
 } from '../types';
 import { GuideOverlay, renderControlHintRow } from '../ui/GuideOverlay';
-import { detectTouchPrimary } from '../utils/input';
+import { detectTouchPrimary, isTypingTarget } from '../utils/input';
+import { confirmDialog } from '../ui/CustomControls';
 
 export const ACADEMY_SHIELD_IDS = new Set<GameModeId>([
   'raven2d',
@@ -119,6 +120,7 @@ export class GameShell {
   private paused = false;
   private finished = false;
   private destroyed = false;
+  private confirmOpen = false;
 
   constructor(root: HTMLElement, modeId: GameModeId, callbacks: GameShellCallbacks) {
     this.root = root;
@@ -199,8 +201,10 @@ export class GameShell {
       intensity: this.liveIntensity,
     };
 
+    // Mesa y Fiesta no usa escudos, combo ni intensidad: el nivel de los bots se ve dentro del juego.
     const hideArcadeStats =
-      this.isAcademy && (this.practiceMode || !ACADEMY_SHIELD_IDS.has(this.modeId));
+      desc.category === 'boardparty' ||
+      (this.isAcademy && (this.practiceMode || !ACADEMY_SHIELD_IDS.has(this.modeId)));
     const supportsInfinite = Boolean(desc.supportsInfinite) && desc.category !== 'circuit';
     const diffMeta = DIFFICULTY_META[this.difficulty];
 
@@ -547,8 +551,21 @@ export class GameShell {
       this.destroy();
       this.callbacks.onReplay(m, p, inf);
     });
-    this.shellEl.querySelector('#oa-quit-btn')!.addEventListener('click', () => {
+    this.shellEl.querySelector('#oa-quit-btn')!.addEventListener('click', async () => {
       synthAudio.uiClick();
+      // Progreso activo = algo jugado que se perdería al salir.
+      if (this.totalActiveTime > 5 || this.hudState.score > 0) {
+        this.confirmOpen = true;
+        const ok = await confirmDialog(this.shellEl, {
+          title: '¿Salir de la partida?',
+          message: 'Perderás el progreso de esta partida; lo ya registrado en tu perfil se conserva.',
+          confirmLabel: 'Salir sin terminar',
+          cancelLabel: 'Seguir en pausa',
+          danger: true,
+        });
+        this.confirmOpen = false;
+        if (!ok || this.destroyed) return;
+      }
       this.destroy();
       this.callbacks.onExitToHub();
     });
@@ -591,7 +608,8 @@ export class GameShell {
   }
 
   private onGlobalKey = (e: KeyboardEvent): void => {
-    if (this.guideOverlay || this.finished) return;
+    if (this.guideOverlay || this.finished || this.confirmOpen) return;
+    if (e.key === '?' && isTypingTarget(e.target as Element | null)) return;
     if (e.code === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -905,6 +923,11 @@ export class GameShell {
         </div>
 
         ${earlyNoticeHtml}
+        ${
+          navigator.onLine
+            ? ''
+            : '<p class="oa-early-inf-notice">Sin conexión: tu progreso quedó guardado en este dispositivo y se subirá cuando vuelva la red.</p>'
+        }
 
         <div class="oa-debrief-stats">
           <div class="oa-stat-box">
@@ -913,10 +936,23 @@ export class GameShell {
       summary.isNewBest ? (isInf ? ' <em>RÉCORD INF</em>' : ' <em>RÉCORD</em>') : ''
     }</strong>
           </div>
+          ${
+            typeof fullMetrics.moves === 'number'
+              ? `<div class="oa-stat-box">
+            <span>MOVIMIENTOS</span>
+            <strong>${fullMetrics.moves}${
+              typeof fullMetrics.optimalMoves === 'number' ? ` <em>Óptimo ${fullMetrics.optimalMoves}</em>` : ''
+            }</strong>
+          </div>
           <div class="oa-stat-box">
+            <span>ERRORES</span>
+            <strong>${fullMetrics.misses ?? 0}</strong>
+          </div>`
+              : `<div class="oa-stat-box">
             <span>COMBO MÁX</span>
             <strong>${fullMetrics.maxCombo}</strong>
-          </div>
+          </div>`
+          }
           <div class="oa-stat-box">
             <span>XP GANADA</span>
             <strong>+${summary.xpEarned}${summary.leveledUp ? ' · NIVEL SUBIDO' : ''}</strong>

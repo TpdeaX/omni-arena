@@ -1328,3 +1328,19 @@
   border-color: #EC4899;
   color: var(--ink-primary);
 }
+
+/* NeuroLab dentro del Hub: sin ancho ni relleno propios (el Hub ya los pone) y título de sección compacto. */
+.oa-nl-wrap.oa-nl-embedded {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  gap: 16px;
+}
+
+.oa-nl-embedded .oa-nl-hero-title {
+  font-size: 1.25rem;
+}
+
+.oa-nl-embedded .oa-nl-games-link {
+  gap: 10px;
+}

@@ -32,6 +32,7 @@ import {
   STICKER_COLOR_HEX,
   StickerColor,
 } from './rubik/rubikEngine';
+import { faceFromNormal, resolveCubeDragMove, resolveRightClickMove } from './rubik/rubikDragHelper';
 import '../styles/academy-rubik-piano.css';
 
 interface StickerUserData {
@@ -126,6 +127,8 @@ export class RubikCube3DGame implements MiniGame {
   private sharedMaterials: THREE.Material[] = [];
   private sharedTextures: THREE.Texture[] = [];
   private stickerMaterials!: Record<StickerColor, THREE.MeshStandardMaterial>;
+  private raycaster = new THREE.Raycaster();
+  private faceDrag: { pointerId: number; x: number; y: number; point: THREE.Vector3; normal: THREE.Vector3; cubiePos: THREE.Vector3 } | null = null;
 
   // Turn animation state
   private turnQueue: QueuedTurn[] = [];
@@ -220,7 +223,23 @@ export class RubikCube3DGame implements MiniGame {
         action: 'Alternar sentido antihorario',
       },
       {
-        keys: ['Arrastrar', 'Flechas'],
+        keys: ['Arrastrar pegatina'],
+        touch: 'Desliza sobre una pegatina',
+        action: 'Girar esa capa en el sentido del arrastre',
+        tone: 'primary',
+      },
+      {
+        keys: ['Clic derecho'],
+        touch: "Botón de la cara + '",
+        action: 'Girar la cara apuntada 90° antihorario',
+      },
+      {
+        keys: ['Doble clic'],
+        touch: 'Doble toque',
+        action: 'Girar la cara apuntada 90° horario',
+      },
+      {
+        keys: ['Arrastrar fondo', 'Botón medio', 'Flechas'],
         touch: 'Arrastrar fondo',
         action: 'Orbitar cámara 3D',
       },
@@ -242,7 +261,7 @@ export class RubikCube3DGame implements MiniGame {
       renderExplanationBox(
         this.explainHostEl!,
         'Mezcla suave lista (6 giros)',
-        'Usa los botones U D L R F B para girar capas o abre las 5 fases a la derecha para ver ejemplos animados.',
+        'Arrastra una pegatina para girar su capa, clic derecho para girar una cara antihoraria, o usa U D L R F B (Shift = antihorario). Abre las 5 fases a la derecha para ver ejemplos animados.',
         'info'
       );
     } else {
@@ -283,7 +302,7 @@ export class RubikCube3DGame implements MiniGame {
         id: 'rubik:inspection',
         sectionName: 'Fase de Inspección (15 s)',
         steps: [
-          'Arrastra el fondo del visor 3D (o usa las flechas) para inspeccionar todas las caras sin girar piezas.',
+          'Arrastra el fondo del visor 3D (o usa las flechas) para inspeccionar todas las caras; arrastrar sobre una pegatina ya gira esa capa.',
           'Localiza el centro blanco y las 4 aristas blancas para planificar tus primeros giros.',
           'Pulsa una tecla de cara (U/D/L/R/F/B) o "Empezar cronómetro ya" cuando estés listo.',
         ],
@@ -443,7 +462,7 @@ export class RubikCube3DGame implements MiniGame {
     canvasWrap.className = 'oa-rubik-canvas-wrap';
     const hintChip = document.createElement('div');
     hintChip.className = 'oa-rubik-hint-chip';
-    hintChip.textContent = 'Arrastra el fondo para rotar la vista · Rueda para zoom';
+    hintChip.textContent = 'Arrastra una pegatina para girar su capa · Clic derecho: cara antihoraria · Arrastra el fondo para orbitar · Rueda: zoom';
     canvasWrap.appendChild(hintChip);
     this.canvasWrapEl = canvasWrap;
 
@@ -607,7 +626,10 @@ export class RubikCube3DGame implements MiniGame {
     this.controls.minDistance = 4.2;
     this.controls.maxDistance = 10.5;
     this.controls.target.set(0, 0, 0);
+    this.controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE;
+    this.controls.mouseButtons.RIGHT = null as unknown as THREE.MOUSE;
     this.controls.update();
+    this.bindCubePointer(this.renderer.domElement);
 
     const ambient = new THREE.AmbientLight('#ffffff', 0.95);
     const keyLight = new THREE.DirectionalLight('#ffffff', 0.72);
@@ -625,6 +647,143 @@ export class RubikCube3DGame implements MiniGame {
     this.buildFaceLabels();
     this.buildHoverArrow();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Arrastre sobre pegatinas = giro de capa; fondo o botón medio = órbita (OrbitControls). */
+  private bindCubePointer(canvas: HTMLCanvasElement): void {
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Captura: corre antes que OrbitControls en el mismo canvas, para poder desactivarlo.
+    canvas.addEventListener('pointerdown', this.onCubePointerDown, { capture: true });
+    canvas.addEventListener('pointermove', this.onCubePointerMove);
+    canvas.addEventListener('dblclick', this.onCubeDoubleClick);
+    canvas.addEventListener('pointerup', this.onCubePointerUp);
+    canvas.addEventListener('pointercancel', this.onCubePointerUp);
+  }
+
+  /**
+   * `queueable`: clic derecho y doble clic son acciones discretas (como las teclas) y se encolan aunque haya un giro
+   * animándose; el arrastre de pegatina sigue exigiendo el cubo quieto porque depende de la geometría actual.
+   */
+  private canTurnFromPointer(queueable = false): boolean {
+    if (this.paused || this.destroyed || this.exampleActive) return false;
+    if (queueable ? this.turnQueue.length >= 3 : this.activeTurn || this.turnQueue.length > 0) return false;
+    return this.isPractice || this.challengePhase === 'inspection' || this.challengePhase === 'solving';
+  }
+
+  /** Doble clic sobre una pegatina: esa cara 90° horario (el clic derecho es antihorario). */
+  private onCubeDoubleClick = (e: MouseEvent): void => {
+    if (!this.canTurnFromPointer(true)) return;
+    const hit = this.pickCubeFace(e);
+    const face = hit && faceFromNormal(hit.normal);
+    if (face) this.handleUserMove(face);
+  };
+
+  private pickCubeFace(
+    e: MouseEvent
+  ): { point: THREE.Vector3; normal: THREE.Vector3; cubiePos: THREE.Vector3 } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.intersectObjects(
+      this.cubies.map((c) => c.group),
+      true
+    )[0];
+    if (!hit) return null;
+    const group = hit.object.parent as THREE.Group;
+    const ud = hit.object.userData as Partial<StickerUserData>;
+    const raw = ud.localNormal
+      ? ud.localNormal.clone().applyQuaternion(group.quaternion)
+      : hit.face
+      ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+      : null;
+    if (!raw) return null;
+    const ax = Math.abs(raw.x);
+    const ay = Math.abs(raw.y);
+    const az = Math.abs(raw.z);
+    const normal =
+      ax >= ay && ax >= az
+        ? new THREE.Vector3(Math.sign(raw.x), 0, 0)
+        : ay >= az
+        ? new THREE.Vector3(0, Math.sign(raw.y), 0)
+        : new THREE.Vector3(0, 0, Math.sign(raw.z));
+    const cubiePos = group.position.clone().round();
+    // Solo caras exteriores (un rayo entre piezas puede tocar una cara interna).
+    if (cubiePos.dot(normal) !== 1) return null;
+    return { point: hit.point.clone(), normal, cubiePos };
+  }
+
+  private onCubePointerDown = (e: PointerEvent): void => {
+    if (e.button === 1 || !this.canTurnFromPointer(e.button === 2)) return;
+    const hit = this.pickCubeFace(e);
+    if (!hit) return;
+    if (e.button === 2) {
+      e.preventDefault();
+      e.stopPropagation();
+      const move = resolveRightClickMove(hit.normal);
+      if (move) this.handleUserMove(move);
+      return;
+    }
+    if (e.button !== 0 || this.faceDrag) return;
+    this.controls.enabled = false;
+    this.renderer.domElement.setPointerCapture?.(e.pointerId);
+    this.faceDrag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, ...hit };
+  };
+
+  private onCubePointerMove = (e: PointerEvent): void => {
+    const drag = this.faceDrag;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (!this.canTurnFromPointer()) {
+      this.endFaceDrag();
+      return;
+    }
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 18) return;
+
+    // Elegir el eje tangente de la cara cuya proyección en pantalla se alinea mejor con el arrastre.
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const toScreen = (p: THREE.Vector3) => {
+      const n = p.clone().project(this.camera);
+      return new THREE.Vector2((n.x * rect.width) / 2, (-n.y * rect.height) / 2);
+    };
+    const origin = toScreen(drag.point);
+    let best: THREE.Vector3 | null = null;
+    let bestCos = 0;
+    for (const axis of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]) {
+      if (Math.abs(axis.dot(drag.normal)) > 0.5) continue;
+      const s = toScreen(drag.point.clone().addScaledVector(axis, 0.5)).sub(origin);
+      const sLen = s.length();
+      if (sLen < 1) continue;
+      const cos = (s.x * dx + s.y * dy) / (sLen * len);
+      if (Math.abs(cos) > Math.abs(bestCos)) {
+        bestCos = cos;
+        best = axis.multiplyScalar(Math.sign(cos));
+      }
+    }
+    this.endFaceDrag();
+    if (!best) return;
+    const move = resolveCubeDragMove(drag.normal, best, drag.cubiePos);
+    if (move) this.handleUserMove(move);
+  };
+
+  private onCubePointerUp = (e: PointerEvent): void => {
+    if (this.faceDrag?.pointerId === e.pointerId) this.endFaceDrag();
+  };
+
+  private endFaceDrag(): void {
+    if (!this.faceDrag) return;
+    const id = this.faceDrag.pointerId;
+    this.faceDrag = null;
+    if (this.controls) this.controls.enabled = true;
+    if (this.renderer?.domElement.hasPointerCapture?.(id)) {
+      this.renderer.domElement.releasePointerCapture(id);
+    }
   }
 
   private createRoundedSquareGeometry(size: number, radius: number): THREE.Shape {
@@ -1445,6 +1604,7 @@ export class RubikCube3DGame implements MiniGame {
 
   public setPaused(paused: boolean): void {
     this.paused = paused;
+    if (paused) this.endFaceDrag();
   }
 
   public getMetrics(): Omit<RunMetrics, 'modeId' | 'durationSec' | 'difficulty' | 'peakIntensity'> {

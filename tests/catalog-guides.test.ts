@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   ACADEMY_IDS,
+  BOARDPARTY_IDS,
   CIRCUIT_IDS,
   DIFFICULTY_META,
   GAME_CATALOG,
@@ -10,14 +11,15 @@ import {
 } from '../src/catalog.ts';
 import type { GameModeId } from '../src/types.ts';
 
-test('GAME_CATALOG: exactamente 44 entradas con howToPlay >= 3, controles, frames, sin emojis', () => {
+test('GAME_CATALOG: exactamente 55 entradas con howToPlay >= 3, controles, frames, sin emojis', () => {
   const emojiRe = /\p{Extended_Pictographic}/u;
   const entries = Object.entries(GAME_CATALOG) as [GameModeId, (typeof GAME_CATALOG)[GameModeId]][];
 
   assert.equal(ACADEMY_IDS.length, 23, 'Debe haber 23 academias guiadas (16 base + 7 NeuroLab)');
   assert.equal(CIRCUIT_IDS.length, 19, 'Debe haber 19 pruebas rápidas en circuito');
-  assert.equal(STANDALONE_IDS.length, 42, 'Debe haber 42 modos individuales');
-  assert.equal(entries.length, 44, `GAME_CATALOG debe tener 44 entradas (42 modos + 2 circuitos), hay ${entries.length}`);
+  assert.equal(BOARDPARTY_IDS.length, 11, 'Debe haber 11 juegos de Mesa y Fiesta');
+  assert.equal(STANDALONE_IDS.length, 53, 'Debe haber 53 modos individuales');
+  assert.equal(entries.length, 55, `GAME_CATALOG debe tener 55 entradas (53 modos + 2 circuitos), hay ${entries.length}`);
 
   for (const [id, desc] of entries) {
     assert.equal(desc.id, id);

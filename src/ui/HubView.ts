@@ -2,13 +2,14 @@ import '../styles/neurolab.css';
 import {
   ACADEMY_IDS,
   AXIS_META,
+  BOARDPARTY_IDS,
   CIRCUIT_IDS,
   DIFFICULTY_META,
   GAME_CATALOG,
   STANDALONE_IDS,
 } from '../catalog';
 import { synthAudio } from '../audio/SynthAudio';
-import { Icons } from '../icons';
+import { Icons, partyModeIcon } from '../icons';
 import { arenaCloudSync } from '../services/CloudSync';
 import {
   computeOverallRating,
@@ -33,8 +34,12 @@ import {
   renderEcoSwitchBar,
   resolveCompanionUrl,
 } from '../utils/ecosystem';
+import { createSelect } from './CustomControls';
 import { getModeIconSvg, GuideOverlay } from './GuideOverlay';
+import { countTabs, matchesTab, TAB_ORDER } from './hubTabs';
+import { NeuroLabCallbacks, NeuroLabView } from './NeuroLabView';
 import { renderRadarSvg } from './RadarChart';
+import { startSpotlightTour } from './SpotlightTour';
 
 const DIFFICULTY_ORDER: DifficultyId[] = [
   'chill',
@@ -42,13 +47,6 @@ const DIFFICULTY_ORDER: DifficultyId[] = [
   'hyper',
   'adaptive',
   'progressive',
-];
-
-const TAB_ORDER: { id: HubTabId; label: string }[] = [
-  { id: 'academy', label: 'Academias Guiadas' },
-  { id: 'dexterity2d', label: 'Destreza 2D' },
-  { id: 'action3d', label: 'Acción 3D' },
-  { id: 'all', label: 'Todo' },
 ];
 
 const ACADEMY_SUB_ORDER: { id: AcademySubFilter; label: string }[] = [
@@ -82,24 +80,18 @@ function matchesSearch(id: StandaloneGameId, queryNorm: string): boolean {
   return haystack.includes(queryNorm);
 }
 
-function matchesTab(
-  id: StandaloneGameId,
-  tab: HubTabId,
-  academySub: AcademySubFilter
-): boolean {
-  const desc = GAME_CATALOG[id];
-  if (tab === 'all') return true;
-  if (desc.category !== tab) return false;
-  if (tab === 'academy' && academySub !== 'all') {
-    return desc.academyGroup === academySub;
-  }
-  return true;
-}
+/** Flujos de NeuroLab que arma main.ts (sesiones encadenadas); el panel vive dentro del Hub. */
+export type HubNeuroCallbacks = Pick<
+  NeuroLabCallbacks,
+  'onStartDiagnostic' | 'onStartDailySession' | 'onStartCourseDay'
+>;
 
 export class HubView {
   private root: HTMLElement;
   private onLaunch: (modeId: GameModeId, practiceMode?: boolean, infiniteMode?: boolean) => void;
-  private onOpenNeuroLab?: () => void;
+  private neuroCallbacks?: HubNeuroCallbacks;
+  private neuroView: NeuroLabView | null = null;
+  private neuroNotice: string | null = null;
   private activeModal: 'none' | 'settings' | 'cloud' | 'tutorial' = 'none';
   private activeGuide: GuideOverlay | null = null;
   private searchQuery = '';
@@ -110,17 +102,23 @@ export class HubView {
   constructor(
     root: HTMLElement,
     onLaunch: (modeId: GameModeId, practiceMode?: boolean, infiniteMode?: boolean) => void,
-    onOpenNeuroLab?: () => void
+    neuroCallbacks?: HubNeuroCallbacks
   ) {
     this.root = root;
     this.onLaunch = onLaunch;
-    this.onOpenNeuroLab = onOpenNeuroLab;
+    this.neuroCallbacks = neuroCallbacks;
+  }
+
+  /** Aviso que se muestra arriba del panel NeuroLab (p. ej. al volver de una sesión). */
+  public setNeuroNotice(text: string): void {
+    this.neuroNotice = text;
   }
 
   public destroy(): void {
     this.destroyed = true;
     this.activeGuide?.close(true);
     this.activeGuide = null;
+    this.neuroView?.destroy();
     window.removeEventListener('keydown', this.onKeyDown);
   }
 
@@ -163,19 +161,8 @@ export class HubView {
 
     const countAll = STANDALONE_IDS.length;
     const countAcademy = ACADEMY_IDS.length;
-    const countDexterity = STANDALONE_IDS.filter(
-      (id) => GAME_CATALOG[id].category === 'dexterity2d'
-    ).length;
-    const countAction3d = STANDALONE_IDS.filter(
-      (id) => GAME_CATALOG[id].category === 'action3d'
-    ).length;
-
-    const tabCounts: Record<HubTabId, number> = {
-      academy: countAcademy,
-      dexterity2d: countDexterity,
-      action3d: countAction3d,
-      all: countAll,
-    };
+    const countBoardParty = BOARDPARTY_IDS.length;
+    const tabCounts = countTabs();
 
     const academySubCounts: Record<AcademySubFilter, number> = {
       all: countAcademy,
@@ -294,7 +281,7 @@ export class HubView {
           <div class="oa-hero-deck">
             <div class="oa-hero-copy">
               <h1>Entrena y domina todas las dimensiones</h1>
-              <p>${countAll} disciplinas entre Academias Guiadas de instrumentos reales, IQ, lógica y estrategia (${countAcademy}) y pruebas rápidas 2D/3D (${circuitCount}).</p>
+              <p>${countAll} disciplinas entre Academias Guiadas de instrumentos reales, IQ, lógica y estrategia (${countAcademy}), pruebas rápidas 2D/3D (${circuitCount}) y juegos de Mesa y Fiesta (${countBoardParty}).</p>
             </div>
 
             <div class="oa-diff-block">
@@ -322,7 +309,7 @@ export class HubView {
                 <span class="oa-launch-go">${Icons.trophy(18)}</span>
               </button>
 
-              <button type="button" class="oa-launch-neurolab" id="oa-open-neurolab">
+              <button type="button" class="oa-launch-neurolab" id="oa-open-neurolab" aria-label="Abrir NeuroLab en este Hub">
                 <div class="oa-launch-neurolab-left">
                   <span class="oa-launch-neurolab-icon">${Icons.neuroLab(20)}</span>
                   <div class="oa-launch-neurolab-meta">
@@ -372,23 +359,31 @@ export class HubView {
           </div>
         </section>
 
-        <section class="oa-disciplines-sec">
+        <section class="oa-disciplines-sec" id="oa-hub-disciplines">
           <div class="oa-sec-head oa-sec-head-wrap">
             <h2>Disciplinas de entrenamiento (${countAll} modos)</h2>
             <div class="oa-catalog-controls">
               <div class="oa-filter-tabs" role="tablist" aria-label="Categorías de disciplinas">
                 ${tabsHtml}
               </div>
-              <label class="oa-search-field">
+              ${
+                activeTab === 'neurolab'
+                  ? ''
+                  : `<label class="oa-search-field">
                 <span class="oa-search-label">${Icons.search(15)}<span>Buscar juego</span></span>
                 <input type="search" id="oa-hub-search" value="${this.escapeAttr(this.searchQuery)}" placeholder="Piano, batería, guitarra, IQ, ajedrez... (/)" autocomplete="off" />
-              </label>
+              </label>`
+              }
             </div>
           </div>
           ${academySubPillsHtml}
-          <div class="oa-modes-grid" id="oa-modes-grid">
+          ${
+            activeTab === 'neurolab'
+              ? `<div class="oa-nl-wrap oa-nl-embedded" id="oa-hub-neurolab"></div>`
+              : `<div class="oa-modes-grid" id="oa-modes-grid">
             ${this.renderGridCards(profile, activeTab, activeAcademySub, triad)}
-          </div>
+          </div>`
+          }
         </section>
 
         ${
@@ -420,14 +415,10 @@ export class HubView {
               <input type="range" id="oa-set-sens" min="0.4" max="2.2" step="0.1" value="${profile.settings.aimSensitivity}" />
             </label>
 
-            <label class="oa-setting-row">
+            <div class="oa-setting-row">
               <span>Controles táctiles en pantalla</span>
-              <select id="oa-set-touch">
-                <option value="auto" ${profile.settings.touchControls === 'auto' ? 'selected' : ''}>Automático</option>
-                <option value="always" ${profile.settings.touchControls === 'always' ? 'selected' : ''}>Siempre visibles</option>
-                <option value="off" ${profile.settings.touchControls === 'off' ? 'selected' : ''}>Desactivados (Solo PC)</option>
-              </select>
-            </label>
+              <div id="oa-set-touch-host"></div>
+            </div>
 
             <label class="oa-setting-row oa-setting-check">
               <span>Vibración de cámara al recibir impacto</span>
@@ -487,24 +478,27 @@ export class HubView {
           <div class="oa-modal oa-hub-tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="oa-hub-tutorial-title">
             <div class="oa-settings-head">
               <h2 id="oa-hub-tutorial-title">TUTORIAL DEL HUB · OMNI ARENA</h2>
-              <button type="button" class="oa-btn oa-btn-ghost oa-btn-sm" id="oa-close-tutorial" aria-label="Cerrar tutorial">${Icons.closeX(16)}<span>Cerrar</span></button>
+              <div class="oa-modal-actions" style="margin:0">
+                <button type="button" class="oa-btn oa-btn-primary oa-btn-sm" id="oa-start-spotlight-tour">${Icons.bolt(14)}<span>Recorrido paso a paso</span></button>
+                <button type="button" class="oa-btn oa-btn-ghost oa-btn-sm" id="oa-close-tutorial" aria-label="Cerrar tutorial">${Icons.closeX(16)}<span>Cerrar</span></button>
+              </div>
             </div>
             <p class="oa-hub-tutorial-lead">
-              Domina las 4 zonas de entrenamiento, elige entre las 5 dificultades dinámicas y alterna entre Práctica Guiada, Reto Oficial y Modo Infinito.
+              Recorre las pestañas del Hub (Academias, NeuroLab, Mesa y Fiesta, Destreza 2D y Acción 3D), elige entre las 5 dificultades dinámicas y alterna entre Práctica Guiada, Reto Oficial y Modo Infinito.
             </p>
 
             <div class="oa-hub-tutorial-grid">
               <div class="oa-hub-tutorial-card">
                 <div class="oa-hub-tutorial-card-head">${Icons.trophy(18)}<span>1. Circuito Diario y Clasificatoria</span></div>
-                <p>El Circuito Total y la Prueba Clasificatoria rotan cada 15 s entre 18 pruebas rápidas 2D/3D. Completa las 3 disciplinas del Circuito Diario para mantener tu racha.</p>
+                <p>El Circuito Total y la Prueba Clasificatoria rotan cada 15 s entre ${circuitCount} pruebas rápidas 2D/3D. Completa las 3 disciplinas del Circuito Diario para mantener tu racha.</p>
               </div>
               <div class="oa-hub-tutorial-card">
                 <div class="oa-hub-tutorial-card-head">${Icons.graduation(18)}<span>2. ${countAcademy} Academias Guiadas + NeuroLab</span></div>
                 <p>Aprende paso a paso en NeuroLab (7 disciplinas científicas), Música (Piano, Batería, Cuerdas, Ensamble), Estrategia/3D (Ajedrez, Damas, Póker, Rubik) e IQ/Lógica (Raven, Sudoku, Hanói, Rotación 3D, Nonogramas, Series y Palacio Mental).</p>
               </div>
               <div class="oa-hub-tutorial-card">
-                <div class="oa-hub-tutorial-card-head">${Icons.bolt(18)}<span>3. Destreza 2D y Acción 3D</span></div>
-                <p>18 modos arcade directos al grano para entrenar puntería en primera persona, reflejos al milisegundo, lectura periférica, N-Back y agilidad espacial.</p>
+                <div class="oa-hub-tutorial-card-head">${Icons.bolt(18)}<span>3. Destreza 2D, Acción 3D y Mesa y Fiesta</span></div>
+                <p>Modos arcade directos al grano para entrenar puntería en primera persona, reflejos al milisegundo, lectura periférica, N-Back y agilidad espacial, más ${countBoardParty} juegos de Mesa y Fiesta para jugar solo contra bots o con amigos en la misma pantalla.</p>
               </div>
               <div class="oa-hub-tutorial-card">
                 <div class="oa-hub-tutorial-card-head">${Icons.omni(18)}<span>4. Radar de 5 Ejes y Ecosistema</span></div>
@@ -536,7 +530,31 @@ export class HubView {
     `;
 
     this.bindEvents();
+    this.mountNeuroLab();
     this.refreshCloudPulse();
+  }
+
+  /** Monta el panel NeuroLab dentro de la pestaña (una sola instancia: conserva su estado entre renders). */
+  private mountNeuroLab(): void {
+    const host = this.root.querySelector<HTMLElement>('#oa-hub-neurolab');
+    if (!host || !this.neuroCallbacks) {
+      this.neuroView?.destroy();
+      return;
+    }
+    this.neuroView ??= new NeuroLabView(host, {
+      ...this.neuroCallbacks,
+      onLaunchMode: (modeId) => this.launchOrGuide(modeId),
+      onOpenGuide: (modeId) => this.openGuideFor(modeId),
+      onShowAcademy: () => {
+        profileStore.updateSettings({ hubTab: 'academy', academySubFilter: 'neuro' });
+        this.render();
+      },
+    });
+    if (this.neuroNotice) {
+      this.neuroView.setNotice(this.neuroNotice);
+      this.neuroNotice = null;
+    }
+    this.neuroView.attach(host);
   }
 
   private escapeAttr(s: string): string {
@@ -648,7 +666,7 @@ export class HubView {
             <div class="oa-mode-top">
               <div class="oa-diamond-badge" style="--em-accent: ${desc.accent}">
                 <span class="oa-diamond-ring"></span>
-                <span class="oa-diamond-core">${getModeIconSvg(id, 22)}</span>
+                <span class="oa-diamond-core">${partyModeIcon(id, 22) ?? getModeIconSvg(id, 22)}</span>
               </div>
               <span class="oa-mode-dim">${desc.dimension}</span>
               <span class="oa-mode-context-tag">${contextLabel}</span>
@@ -734,20 +752,23 @@ export class HubView {
     this.activeGuide.open();
   }
 
+  /** Entra directo si el jugador lo pidió ("Entrar directo"); si no, abre primero el tutorial. */
+  private launchOrGuide(mode: GameModeId): void {
+    const s = profileStore.get().settings;
+    if (s.skipGuideFor?.[mode]) {
+      const inf = Boolean(s.infiniteModeDefault && GAME_CATALOG[mode].supportsInfinite);
+      this.onLaunch(mode, false, inf);
+    } else {
+      this.openGuideFor(mode);
+    }
+  }
+
   private bindGridEvents(): void {
     this.root.querySelectorAll<HTMLButtonElement>('[data-launch-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         synthAudio.ensure();
         synthAudio.uiClick();
-        const mode = btn.dataset.launchMode as GameModeId;
-        const s = profileStore.get().settings;
-        const skip = Boolean(s.skipGuideFor?.[mode]);
-        if (skip) {
-          const inf = Boolean(s.infiniteModeDefault && GAME_CATALOG[mode].supportsInfinite);
-          this.onLaunch(mode, false, inf);
-        } else {
-          this.openGuideFor(mode);
-        }
+        this.launchOrGuide(btn.dataset.launchMode as GameModeId);
       });
     });
 
@@ -802,7 +823,9 @@ export class HubView {
     this.root.querySelector('#oa-open-neurolab')?.addEventListener('click', () => {
       synthAudio.ensure();
       synthAudio.uiClick();
-      this.onOpenNeuroLab?.();
+      profileStore.updateSettings({ hubTab: 'neurolab' });
+      this.render();
+      this.root.querySelector('#oa-hub-disciplines')?.scrollIntoView({ block: 'start' });
     });
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-open-guide]').forEach((btn) => {
@@ -868,6 +891,26 @@ export class HubView {
       }
     });
 
+    const touchHost = this.root.querySelector('#oa-set-touch-host');
+    if (touchHost) {
+      const sel = createSelect();
+      sel.className = 'oa-set-select';
+      sel.id = 'oa-set-touch';
+      sel.setAttribute('aria-label', 'Controles táctiles en pantalla');
+      const current = profileStore.get().settings.touchControls;
+      (
+        [
+          ['auto', 'Automático'],
+          ['always', 'Siempre visibles'],
+          ['off', 'Desactivados (Solo PC)'],
+        ] as const
+      ).forEach(([value, label]) => sel.addOption({ value, textContent: label, selected: value === current }));
+      sel.addEventListener('change', () => {
+        profileStore.updateSettings({ touchControls: sel.value as 'auto' | 'always' | 'off' });
+      });
+      touchHost.appendChild(sel);
+    }
+
     this.root.querySelector('#oa-hub-theme')?.addEventListener('click', () => {
       const next = profileStore.get().settings.theme === 'day' ? 'night' : 'day';
       profileStore.updateSettings({ theme: next });
@@ -911,6 +954,39 @@ export class HubView {
     this.root.querySelector('#oa-close-settings')?.addEventListener('click', closeModals);
     this.root.querySelector('#oa-close-cloud')?.addEventListener('click', closeModals);
     this.root.querySelector('#oa-close-tutorial')?.addEventListener('click', closeModals);
+    this.root.querySelector('#oa-start-spotlight-tour')?.addEventListener('click', () => {
+      synthAudio.uiClick();
+      this.activeModal = 'none';
+      tutorialModal.classList.add('is-hidden');
+      this.render();
+      startSpotlightTour([
+        {
+          selector: '.oa-launch-primary',
+          title: 'Circuito Total y Clasificatoria',
+          text: 'Lanza rotaciones rápidas cada 15 s para calibrar tus 5 ejes cognitivos.',
+        },
+        {
+          selector: '#oa-open-neurolab',
+          title: 'Laboratorio NeuroLab integrado',
+          text: 'Accede directamente desde aquí a tus 4 pilares cognitivos y sesiones diarias.',
+        },
+        {
+          selector: '.oa-diff-pills-5',
+          title: '5 dificultades de entrenamiento',
+          text: 'Elige entre Cadete, Estándar, Élite, Dinámica IA adaptativa o Progresiva.',
+        },
+        {
+          selector: '[data-tab="boardparty"]',
+          title: 'Mesa y Fiesta (Solitario + Pass & Play)',
+          text: 'Explora UNO, Jenga 3D, Sapo Peruano 3D, Cacho, Impostor y más con amigos o bots.',
+        },
+        {
+          selector: '#oa-hub-cloud',
+          title: 'Respaldo local y Supabase',
+          text: 'Sincroniza tu progreso entre apps del ecosistema o respáldalo en JSON.',
+        },
+      ]);
+    });
     settingsModal.addEventListener('click', (e) => {
       if (e.target === settingsModal) closeModals();
     });
@@ -930,11 +1006,6 @@ export class HubView {
     this.root.querySelector<HTMLInputElement>('#oa-set-sens')?.addEventListener('input', (e) => {
       const v = parseFloat((e.target as HTMLInputElement).value);
       profileStore.updateSettings({ aimSensitivity: v });
-    });
-
-    this.root.querySelector<HTMLSelectElement>('#oa-set-touch')?.addEventListener('change', (e) => {
-      const v = (e.target as HTMLSelectElement).value as 'auto' | 'always' | 'off';
-      profileStore.updateSettings({ touchControls: v });
     });
 
     this.root.querySelector<HTMLInputElement>('#oa-set-shake')?.addEventListener('change', (e) => {

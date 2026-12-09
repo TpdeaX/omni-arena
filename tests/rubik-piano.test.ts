@@ -167,3 +167,56 @@ test('Piano: acordes, 42 melodías dentro de Do3-Do5, 12 intervalos y pentagrama
   const f3Bass = getStaffPosition(53, 'bass');
   assert.equal(f3Bass.stepFromBottomLine, 6);
 });
+
+import {
+  faceFromNormal,
+  resolveCubeDragMove,
+  resolveRightClickMove,
+} from '../src/games/rubik/rubikDragHelper.ts';
+
+const v = (x: number, y: number, z: number) => ({ x, y, z });
+
+test('Rubik arrastre 3D: cara F (horizontal en filas, vertical en columnas)', () => {
+  const nF = v(0, 0, 1);
+  assert.equal(resolveCubeDragMove(nF, v(1, 0, 0), v(0, 1, 1)), "U'");
+  assert.equal(resolveCubeDragMove(nF, v(-1, 0, 0), v(0, 1, 1)), 'U');
+  assert.equal(resolveCubeDragMove(nF, v(1, 0, 0), v(0, -1, 1)), 'D');
+  assert.equal(resolveCubeDragMove(nF, v(-1, 0, 0), v(1, -1, 1)), "D'");
+  assert.equal(resolveCubeDragMove(nF, v(0, 1, 0), v(1, 0, 1)), 'R');
+  assert.equal(resolveCubeDragMove(nF, v(0, -1, 0), v(1, 1, 1)), "R'");
+  assert.equal(resolveCubeDragMove(nF, v(0, 1, 0), v(-1, 0, 1)), "L'");
+  assert.equal(resolveCubeDragMove(nF, v(0, -1, 0), v(-1, -1, 1)), 'L');
+});
+
+test('Rubik arrastre 3D: caras U, R, L, D y B', () => {
+  assert.equal(resolveCubeDragMove(v(0, 1, 0), v(1, 0, 0), v(0, 1, 1)), 'F');
+  assert.equal(resolveCubeDragMove(v(0, 1, 0), v(0, 0, -1), v(1, 1, 0)), 'R');
+  assert.equal(resolveCubeDragMove(v(1, 0, 0), v(0, 0, -1), v(1, 1, 0)), "U'");
+  assert.equal(resolveCubeDragMove(v(1, 0, 0), v(0, 1, 0), v(1, 0, 1)), "F'");
+  assert.equal(resolveCubeDragMove(v(-1, 0, 0), v(0, 0, 1), v(-1, 1, 0)), "U'");
+  assert.equal(resolveCubeDragMove(v(0, -1, 0), v(1, 0, 0), v(0, -1, 1)), "F'");
+  assert.equal(resolveCubeDragMove(v(0, 0, -1), v(1, 0, 0), v(0, 1, -1)), 'U');
+});
+
+test('Rubik arrastre 3D: el giro resultante mueve la pegatina en el sentido del arrastre', () => {
+  // Arrastrar la fila superior de F hacia la derecha lleva el color de F a la cara R.
+  const move = resolveCubeDragMove(v(0, 0, 1), v(1, 0, 0), v(0, 1, 1));
+  assert.ok(move);
+  const after = applyMove(createSolvedCube(), move);
+  // Índices U R F D L B (9 c/u): primer sticker de R = 9; F = 18.
+  assert.equal(after[9], createSolvedCube()[18]);
+});
+
+test('Rubik arrastre 3D: corto, capa central o paralelo a la normal devuelve null', () => {
+  assert.equal(resolveCubeDragMove(v(0, 0, 1), v(0.01, 0, 0), v(0, 1, 1)), null);
+  assert.equal(resolveCubeDragMove(v(0, 0, 1), v(1, 0, 0), v(0, 0, 1)), null);
+  assert.equal(resolveCubeDragMove(v(0, 0, 1), v(0, 0, 1), v(1, 1, 1)), null);
+});
+
+test('Rubik clic derecho: gira la cara apuntada 90° antihorario', () => {
+  assert.equal(resolveRightClickMove(v(0, 0, 1)), "F'");
+  assert.equal(resolveRightClickMove(v(0.1, 0.95, 0.2)), "U'");
+  assert.equal(resolveRightClickMove(v(-1, 0, 0)), "L'");
+  assert.equal(faceFromNormal(v(0, 0, -1)), 'B');
+  assert.equal(resolveRightClickMove(v(0, 0, 0)), null);
+});

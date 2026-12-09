@@ -14,10 +14,10 @@ import {
 } from '../src/state/ProfileStore.ts';
 import type { GameModeId } from '../src/types.ts';
 
-test('catalog counts: 42 standalone, 23 academies (7 neuro, 4 music, 8 iq, 4 strategy), 19 circuit', () => {
+test('catalog counts: 53 standalone, 23 academies (7 neuro, 4 music, 8 iq, 4 strategy), 19 circuit, 11 mesa y fiesta', () => {
   assert.equal(ACADEMY_IDS.length, 23);
   assert.equal(CIRCUIT_IDS.length, 19);
-  assert.equal(STANDALONE_IDS.length, 42);
+  assert.equal(STANDALONE_IDS.length, 53);
 
   const neuroIds = ACADEMY_IDS.filter((id) => GAME_CATALOG[id].academyGroup === 'neuro');
   const musicIds = ACADEMY_IDS.filter((id) => GAME_CATALOG[id].academyGroup === 'music');

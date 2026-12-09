@@ -6,6 +6,7 @@ import type {
   SkillAxis,
   StandaloneGameId,
 } from './types.ts';
+import { BOARDPARTY_CATALOG, BOARDPARTY_IDS } from './catalogBoardParty.ts';
 
 export const AXIS_META: Record<
   SkillAxis,
@@ -165,7 +166,10 @@ export const ACADEMY_IDS: StandaloneGameId[] = [
   'verbal2d',
 ];
 
-export const STANDALONE_IDS: StandaloneGameId[] = [...ACADEMY_IDS, ...CIRCUIT_IDS];
+// Mesa y Fiesta: 11 juegos propios; chess2d, checkers2d y poker2d siguen en Academias y solo llevan la etiqueta.
+export { BOARDPARTY_IDS };
+
+export const STANDALONE_IDS: StandaloneGameId[] = [...ACADEMY_IDS, ...CIRCUIT_IDS, ...BOARDPARTY_IDS];
 
 const CIRCUIT_COUNT = CIRCUIT_IDS.length;
 const RANKED_SEC = CIRCUIT_COUNT * 15;
@@ -275,6 +279,7 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
     dimension: '2D',
     category: 'academy',
     academyGroup: 'strategy',
+    tags: ['boardparty'],
     supportsInfinite: false,
     axis: 'logic',
     accent: '#A16207',
@@ -328,6 +333,7 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
     dimension: '2D',
     category: 'academy',
     academyGroup: 'strategy',
+    tags: ['boardparty'],
     supportsInfinite: false,
     axis: 'logic',
     accent: '#BE123C',
@@ -380,6 +386,7 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
     dimension: '2D',
     category: 'academy',
     academyGroup: 'strategy',
+    tags: ['boardparty'],
     supportsInfinite: false,
     axis: 'logic',
     accent: '#047857',
@@ -435,8 +442,8 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
     axis: 'agility',
     accent: '#C2410C',
     accentSoft: 'rgba(194, 65, 12, 0.14)',
-    controlsPC: 'U D L R F B (Shift = antihorario) · Arrastra para girar la vista',
-    controlsTouch: 'Botones de giro · Arrastra para girar la vista',
+    controlsPC: 'Arrastra una pegatina para girar su capa · Clic derecho: cara antihoraria · U D L R F B (Shift = antihorario) · Arrastra el fondo para orbitar',
+    controlsTouch: 'Desliza sobre una pegatina para girar su capa · Botones de giro · Arrastra el fondo para orbitar',
     description:
       'Resuelve el cubo 3×3 en 3D con cámara orbital libre, flechas visuales de giro y guía animada de las 5 fases.',
     keywords: ['rubik', 'cubo', '3d', 'algoritmos'],
@@ -444,17 +451,21 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
       objective: 'Resuelve las 6 caras del cubo siguiendo las 5 fases del método principiante o mejora tu tiempo.',
       howToPlay: [
         'Arrastra el fondo para rotar la cámara sin perder orientación (blanco abajo, amarillo arriba).',
-        'Usa los botones U, D, L, R, F, B (y el interruptor antihorario) para girar capas.',
+        'Gira capas directo sobre el cubo: arrastra una pegatina, clic derecho (antihorario) o doble clic (horario); también con U, D, L, R, F, B en botones o teclado.',
         'Sigue la barra de 5 fases o pulsa Ver ejemplo para ver cada algoritmo animado.',
       ],
       sectionTutorials: [
+        { name: 'Girar directo sobre el cubo', tip: 'Arrastra una pegatina más de 18 px para girar su capa en ese sentido; clic derecho gira la cara apuntada antihoraria y doble clic, horaria. Arrastrar fuera del cubo orbita la cámara.' },
         { name: 'Inspección de 15 s (Reto)', tip: 'Orbita el cubo antes de tu primer giro para ubicar el centro blanco y las 4 aristas iniciales.' },
         { name: 'Método Principiante (5 fases)', tip: '1) Cruz blanca · 2) Esquinas blancas · 3) Capa media · 4) Cruz amarilla · 5) Orientar y permutar última capa.' },
         { name: 'Ejemplos Animados', tip: 'En Práctica puedes pausar y reproducir paso a paso el algoritmo de cada fase sobre el cubo 3D.' },
       ],
       controls: [
         { keys: ['U', 'D', 'L', 'R', 'F', 'B'], touch: 'Botones de cara', action: 'Girar capa (Shift = inverso)', tone: 'primary' },
-        { keys: ['Arrastrar'], touch: 'Arrastrar fondo', action: 'Orbitar cámara 3D' },
+        { keys: ['Arrastrar pegatina'], touch: 'Desliza sobre una pegatina', action: 'Girar esa capa en el sentido del arrastre', tone: 'primary' },
+        { keys: ['Clic derecho'], touch: 'Botón de la cara + inverso', action: 'Girar la cara apuntada 90° antihorario' },
+        { keys: ['Doble clic'], touch: 'Doble toque', action: 'Girar la cara apuntada 90° horario' },
+        { keys: ['Arrastrar fondo', 'Botón medio'], touch: 'Arrastrar fondo', action: 'Orbitar cámara 3D' },
         { keys: ['Flechas'], touch: 'Vista estándar', action: 'Ajustar ángulo de cámara' },
       ],
       example: {
@@ -1393,6 +1404,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Alinea la mira central sobre los objetivos y dispara con el clic izquierdo.',
         'Encadena aciertos seguidos para subir el multiplicador de combo.',
       ],
+      sectionTutorials: [
+        { name: 'Fijar la mira', tip: 'El primer clic en el visor captura el ratón y no cuenta como disparo; después apunta con el ratón y dispara con clic.' },
+        { name: 'Orbes y drones', tip: 'Los orbes rojos desaparecen solos y los drones se mueven: alinea la mira, dispara y encadena aciertos para subir el combo.' },
+      ],
       controls: [
         { keys: ['Clic'], touch: 'Tocar visor', action: 'Fijar mira / Disparar', tone: 'primary' },
         { keys: ['Ratón'], touch: 'Arrastrar', action: 'Apuntar cámara 3D' },
@@ -1437,6 +1452,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Muévete a izquierda o derecha entre los carriles para evitar barreras altas.',
         'Salta sobre los muros bajos con Espacio o W.',
         'Recoge núcleos brillantes para sumar puntos y combo.',
+      ],
+      sectionTutorials: [
+        { name: 'Carriles y barreras', tip: 'Cambia entre los 3 carriles con A / D o las flechas para esquivar las barreras altas.' },
+        { name: 'Saltos y núcleos', tip: 'Salta los muros bajos con Espacio o W y recoge los núcleos brillantes para sumar puntos y combo.' },
       ],
       controls: [
         { keys: ['A', 'D'], touch: 'Desliza Izq / Der', action: 'Cambiar de carril', tone: 'primary' },
@@ -1483,6 +1502,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Golpear con los bordes del deflector da mayor ángulo a la esfera.',
         'Recoge cápsulas de energía para ganar puntos extra y regenerar escudo.',
       ],
+      sectionTutorials: [
+        { name: 'Mover el deflector', tip: 'Desliza el deflector de lado a lado con el ratón o con A / D y las flechas.' },
+        { name: 'Ángulos y cápsulas', tip: 'Golpear con los bordes del deflector da más ángulo a la esfera; las cápsulas de energía dan puntos extra y regeneran escudo.' },
+      ],
       controls: [
         { keys: ['Ratón', 'A / D'], touch: 'Arrastrar lateral', action: 'Mover deflector', tone: 'primary' },
       ],
@@ -1526,6 +1549,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Impúlsate con WASD o la palanca táctil hacia la siguiente plataforma.',
         'Pulsa Espacio (o el botón Saltar) una segunda vez en el aire para Doble Salto.',
         'Cuidado con las plataformas frágiles que caen tras pisarlas.',
+      ],
+      sectionTutorials: [
+        { name: 'Moverse y saltar', tip: 'Impúlsate con WASD o la palanca táctil hacia la siguiente plataforma y salta con Espacio.' },
+        { name: 'Doble salto y plataformas frágiles', tip: 'Pulsa Espacio otra vez en el aire para el Doble Salto; las plataformas frágiles caen tras pisarlas.' },
       ],
       controls: [
         { keys: ['W', 'A', 'S', 'D'], touch: 'Palanca táctil', action: 'Mover en 3D', tone: 'primary' },
@@ -1572,6 +1599,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Pasar por el centro de un anillo otorga bonificación perfecta.',
         'Evita los meteoros sólidos que cruzan la ruta.',
       ],
+      sectionTutorials: [
+        { name: 'Pilotar la nave', tip: 'Dirígela con WASD / flechas, con el ratón o arrastrando el dedo.' },
+        { name: 'Anillos y meteoros', tip: 'Pasar por el centro de un anillo da bonificación perfecta; evita los meteoros sólidos que cruzan la ruta.' },
+      ],
       controls: [
         { keys: ['WASD', 'Ratón'], touch: 'Arrastrar', action: 'Pilotar nave en 3D', tone: 'primary' },
       ],
@@ -1617,6 +1648,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Pulsa D, F, J, K (o toca el carril en móvil) en el instante exacto del cruce.',
         'Los golpes PERFECTOS multiplican tu puntuación y combo.',
       ],
+      sectionTutorials: [
+        { name: 'Leer los 4 carriles', tip: 'Las notas caen al compás en 4 carriles: pulsa D, F, J, K o toca el carril en móvil.' },
+        { name: 'Precisión', tip: 'Pulsa en el instante exacto del cruce con la línea luminosa: los golpes PERFECTOS multiplican puntuación y combo.' },
+      ],
       controls: [
         { keys: ['D', 'F', 'J', 'K'], touch: 'Toca los 4 carriles', action: 'Golpear nota en carril', tone: 'primary' },
       ],
@@ -1661,6 +1696,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Pulsa Espacio, clic (o toca la pantalla) cuando pase sobre la zona iluminada.',
         'Tras varios aciertos la aguja puede invertir el sentido de giro.',
       ],
+      sectionTutorials: [
+        { name: 'La aguja y el arco', tip: 'Sigue la aguja que gira alrededor del anillo y golpea con Espacio, clic o toque cuando pase por el arco iluminado.' },
+        { name: 'Inversión de giro', tip: 'Tras varios aciertos la aguja puede invertir el sentido: sigue mirándola antes de pulsar.' },
+      ],
       controls: [
         { keys: ['Espacio', 'Clic', 'J', 'K'], touch: 'Toca la pantalla', action: 'Golpear dentro del arco', tone: 'primary' },
       ],
@@ -1704,6 +1743,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Observa el aviso en el carril Izquierdo, Centro o Derecho.',
         'Bloquea únicamente cuando aparezca el destello blanco de impacto.',
         'Si el destello se vuelve naranja es una finta: no pulses nada.',
+      ],
+      sectionTutorials: [
+        { name: 'Aviso y bloqueo', tip: 'El aviso marca el carril Izquierdo, Centro o Derecho; bloquea con A / Izq, W / Espacio o D / Der solo cuando aparezca el destello blanco.' },
+        { name: 'Fintas', tip: 'Si el destello se vuelve naranja es una finta: no pulses nada.' },
       ],
       controls: [
         { keys: ['A', 'Flecha Izq'], touch: 'Zona Izquierda', action: 'Bloquear izquierda', tone: 'primary' },
@@ -1750,6 +1793,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Mueve tu nave con WASD / Flechas o la palanca táctil.',
         'Mantén Shift en PC para moverte con precisión milimétrica entre balas.',
         'Rozar proyectiles con tu halo exterior suma puntos extra.',
+      ],
+      sectionTutorials: [
+        { name: 'Moverse', tip: 'Mueve la nave con WASD / flechas o con la palanca táctil.' },
+        { name: 'Precisión y roce', tip: 'Mantén Shift en PC para moverte despacio entre las balas; rozar proyectiles con tu halo exterior suma puntos extra.' },
       ],
       controls: [
         { keys: ['WASD', 'Flechas'], touch: 'Palanca táctil', action: 'Esquivar proyectiles', tone: 'primary' },
@@ -1844,6 +1891,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Pulsa en orden estricto desde el 1 hasta completar la tabla.',
         'Evita clics erróneos para mantener intacto el combo de velocidad.',
       ],
+      sectionTutorials: [
+        { name: 'Mirada al centro', tip: 'Fija la vista en la casilla central y localiza el siguiente número con visión periférica.' },
+        { name: 'Orden estricto', tip: 'Pulsa del 1 hasta completar la tabla; un clic erróneo rompe el combo de velocidad.' },
+      ],
       controls: [
         { keys: ['Clic'], touch: 'Toca número', action: 'Avanzar secuencia 1, 2, 3...', tone: 'primary' },
       ],
@@ -1882,6 +1933,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Cada paso ilumina una celda en la cuadrícula 3×3 y reproduce una nota.',
         'Pulsa Posición (A) o Sonido (L) si coinciden con el estímulo de N pasos atrás.',
         'Si ninguno coincide, pulsa No coincide (Espacio) para confirmar rechazo correcto.',
+      ],
+      sectionTutorials: [
+        { name: 'Posición y sonido', tip: 'Cada paso ilumina una celda de la cuadrícula 3×3 y suena una nota: pulsa Posición (A) o Sonido (L) si coinciden con el estímulo de N pasos atrás.' },
+        { name: 'Sin coincidencia', tip: 'Si ninguno coincide, pulsa No coincide (Espacio) para confirmar el rechazo correcto.' },
       ],
       controls: [
         { keys: ['A', 'Izq'], touch: 'Botón Posición', action: 'Misma celda N pasos atrás', tone: 'primary' },
@@ -1929,6 +1984,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Usa Reserva (C) para guardar una pieza útil para después.',
         'Limpia varias líneas a la vez para multiplicar la puntuación.',
       ],
+      sectionTutorials: [
+        { name: 'Mover y rotar', tip: 'Mueve con A / D, gira con W y guíate por la sombra fantasma del fondo; Espacio fija la pieza al instante.' },
+        { name: 'Reserva y líneas', tip: 'C guarda una pieza para después; limpiar varias líneas a la vez multiplica la puntuación.' },
+      ],
       controls: [
         { keys: ['A', 'D'], touch: 'Izquierda / Derecha', action: 'Mover pieza', tone: 'primary' },
         { keys: ['W', 'Arr'], touch: 'Rotar', action: 'Girar pieza' },
@@ -1972,6 +2031,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Apunta con el ratón (auto-apuntado en móvil) mientras disparas.',
         'Usa Espacio (Impulso) para atravesar ataques con breve invulnerabilidad.',
       ],
+      sectionTutorials: [
+        { name: 'Mover y disparar', tip: 'Muévete con WASD y apunta con el ratón mientras disparas (auto-apuntado en móvil).' },
+        { name: 'Impulso', tip: 'Espacio activa el Impulso y atraviesas ataques con breve invulnerabilidad; no te dejes acorralar en las esquinas.' },
+      ],
       controls: [
         { keys: ['WASD'], touch: 'Palanca izquierda', action: 'Mover nave', tone: 'primary' },
         { keys: ['Ratón', 'Clic'], touch: 'Auto-apuntado', action: 'Apuntar y disparar' },
@@ -2013,6 +2076,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Evita cruzar sobre los señuelos rojos que orbitan cerca.',
         'Cuanto más tiempo continuo lo sigas, más sube tu multiplicador.',
       ],
+      sectionTutorials: [
+        { name: 'Seguir el núcleo', tip: 'Mantén el ratón o el dedo dentro del núcleo cian, que se mueve por trayectorias curvas.' },
+        { name: 'Señuelos', tip: 'Evita cruzar sobre los señuelos rojos que orbitan cerca; cuanto más tiempo continuo lo sigas, más sube el multiplicador.' },
+      ],
       controls: [
         { keys: ['Ratón'], touch: 'Arrastrar dedo', action: 'Seguir núcleo móvil', tone: 'primary' },
       ],
@@ -2051,6 +2118,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Observa atentamente qué celdas se iluminan en cian (evita recordar las rojas).',
         'Cuando se oculten, pulsa exactamente las celdas objetivo.',
         'Si fallas, verás la solución resaltada en verde durante un instante para aprender.',
+      ],
+      sectionTutorials: [
+        { name: 'Observar', tip: 'Memoriza las celdas que se iluminan en cian (ignora las rojas) mientras están visibles.' },
+        { name: 'Reproducir', tip: 'Cuando se ocultan, pulsa exactamente las celdas objetivo; si fallas verás la solución en verde un instante para aprender.' },
       ],
       controls: [
         { keys: ['Clic'], touch: 'Toca celda', action: 'Marcar celda recordada', tone: 'primary' },
@@ -2096,6 +2167,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'En móvil también dispones de una cruceta direccional en la parte inferior.',
         'Los orbes dorados aparecen por tiempo limitado y dan puntuación extra.',
       ],
+      sectionTutorials: [
+        { name: 'Girar', tip: 'Gira en ángulos de 90° con WASD / flechas, deslizando el dedo o con la cruceta en móvil.' },
+        { name: 'Orbes dorados', tip: 'Los orbes dorados aparecen por tiempo limitado y dan puntuación extra; no choques con los muros ni con tu cola.' },
+      ],
       controls: [
         { keys: ['WASD', 'Flechas'], touch: 'Deslizar / Cruceta', action: 'Cambiar dirección', tone: 'primary' },
       ],
@@ -2134,6 +2209,10 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
         'Haz clic o toca rápido los blancos cian y dorados mientras el anillo exterior se encoge.',
         'No pulses los discos rojos con una X y etiqueta NO: quitan escudo y rompen combo.',
         'Golpear justo en el centro suma bonificación extra.',
+      ],
+      sectionTutorials: [
+        { name: 'Blancos', tip: 'Pulsa los blancos cian y dorados antes de que se cierre el anillo exterior; el centro exacto da bonificación.' },
+        { name: 'Señuelos NO', tip: 'No pulses los discos rojos con X y etiqueta NO: quitan escudo y rompen el combo.' },
       ],
       controls: [
         { keys: ['Clic'], touch: 'Toca blanco cian/oro', action: 'Impactar objetivo', tone: 'primary' },
@@ -2256,4 +2335,7 @@ export const GAME_CATALOG: Record<GameModeId, GameDescriptor> = {
       challenge: 'Evalúa precisión en milisegundos y puntería para tus ejes de Ritmo y Puntería.',
     },
   },
+
+  // ==================== MESA Y FIESTA (11) ====================
+  ...BOARDPARTY_CATALOG,
 };

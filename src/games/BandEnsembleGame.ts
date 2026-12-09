@@ -1,3 +1,4 @@
+import { createSelect } from '../ui/CustomControls';
 import { synthAudio } from '../audio/SynthAudio';
 import { Icons } from '../icons';
 import { DrumPieceId, GameContext, MiniGame, RunMetrics } from '../types';
@@ -252,15 +253,15 @@ export class BandEnsembleGame implements MiniGame {
     renderInsts();
 
     const songHost = prep.querySelector('#oa-band-prep-song')!;
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir base multipista');
     BAND_SONGS.forEach((s, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `${s.title} · ${s.genre} (${s.bpm} BPM)`;
       if (idx === this.songIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.songIdx = Number(sel.value);
@@ -445,16 +446,16 @@ export class BandEnsembleGame implements MiniGame {
     const left = document.createElement('div');
     left.className = 'oa-mus-toolbar-group';
 
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir base de banda');
     sel.disabled = !this.isPractice;
     BAND_SONGS.forEach((s, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `${s.title} · ${s.genre} (${s.bpm} BPM)`;
       if (idx === this.songIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.songIdx = Number(sel.value);

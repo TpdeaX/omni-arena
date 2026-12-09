@@ -340,4 +340,80 @@ export const Icons = {
       '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
       s
     ),
+  // Mesa y Fiesta
+  uno: (s = 20) =>
+    svgWrap(
+      '<rect x="5" y="3" width="14" height="18" rx="2.5"/><ellipse cx="12" cy="12" rx="3.2" ry="6" transform="rotate(32 12 12)"/>',
+      s
+    ),
+  jenga: (s = 20) =>
+    svgWrap(
+      '<rect x="3" y="3" width="18" height="5" rx="1"/><rect x="3" y="10" width="7" height="4" rx="1"/><rect x="14" y="10" width="7" height="4" rx="1"/><rect x="3" y="16" width="18" height="5" rx="1"/>',
+      s
+    ),
+  sapo: (s = 20) =>
+    svgWrap(
+      '<circle cx="8" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><path d="M3.5 14c0-3 3.8-5 8.5-5s8.5 2 8.5 5-3.8 6-8.5 6-8.5-3-8.5-6z"/><path d="M9 15.2c1.8 1.4 4.2 1.4 6 0"/>',
+      s
+    ),
+  cacho: (s = 20) =>
+    svgWrap(
+      '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/>',
+      s
+    ),
+  tuti: (s = 20) =>
+    svgWrap('<path d="M5 20L9.5 4h5L19 20"/><path d="M7.6 14h8.8"/>', s),
+  naval: (s = 20) =>
+    svgWrap(
+      '<circle cx="12" cy="5" r="2.2"/><path d="M12 7.2V21"/><path d="M8.5 11h7"/><path d="M5.5 14a6.5 6.5 0 0 0 13 0"/>',
+      s
+    ),
+  connect4: (s = 20) =>
+    svgWrap(
+      '<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><circle cx="7.5" cy="9" r="1.7"/><circle cx="12" cy="9" r="1.7" fill="currentColor"/><circle cx="16.5" cy="9" r="1.7"/><circle cx="7.5" cy="15" r="1.7" fill="currentColor"/><circle cx="12" cy="15" r="1.7"/><circle cx="16.5" cy="15" r="1.7" fill="currentColor"/>',
+      s
+    ),
+  domino: (s = 20) =>
+    svgWrap(
+      '<rect x="3" y="6" width="18" height="12" rx="2.5"/><line x1="12" y1="6" x2="12" y2="18"/><circle cx="7.5" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="17" cy="14.5" r="1.2" fill="currentColor"/>',
+      s
+    ),
+  impostor: (s = 20) =>
+    svgWrap(
+      '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/><path d="M10 9.2h4"/>',
+      s
+    ),
+  charades: (s = 20) =>
+    svgWrap(
+      '<path d="M4 5c5 2 11 2 16 0v7a8 8 0 0 1-16 0V5z"/><circle cx="9" cy="10" r="0.9" fill="currentColor"/><circle cx="15" cy="10" r="0.9" fill="currentColor"/><path d="M9 14.6c1.7 1.6 4.3 1.6 6 0"/>',
+      s
+    ),
+  prompts: (s = 20) =>
+    svgWrap(
+      '<path d="M4 5h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M9.6 9.4a2.4 2.4 0 0 1 4.8 0c0 1.5-2.4 1.9-2.4 3.4"/><circle cx="12" cy="14.9" r="0.6" fill="currentColor"/>',
+      s
+    ),
+  users: (s = 20) =>
+    svgWrap(
+      '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.7.3 4.5 2.2 4.5 5.3"/>',
+      s
+    ),
 };
+
+/** Icono de un juego de Mesa y Fiesta; null si `id` no es uno de ellos (para el `default` de getModeIconSvg). */
+export function partyModeIcon(id: string, size = 22): string | null {
+  const map: Record<string, (s?: number) => string> = {
+    uno2d: Icons.uno,
+    jenga3d: Icons.jenga,
+    sapo3d: Icons.sapo,
+    cacho2d: Icons.cacho,
+    tutifruti2d: Icons.tuti,
+    battleship2d: Icons.naval,
+    connect4_2d: Icons.connect4,
+    domino2d: Icons.domino,
+    impostor2d: Icons.impostor,
+    charades2d: Icons.charades,
+    partycards2d: Icons.prompts,
+  };
+  return map[id] ? map[id](size) : null;
+}

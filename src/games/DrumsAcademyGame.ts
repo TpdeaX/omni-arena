@@ -1,3 +1,4 @@
+import { createSelect } from '../ui/CustomControls';
 import { synthAudio } from '../audio/SynthAudio';
 import { Icons } from '../icons';
 import { DrumPieceId, GameContext, MiniGame, RunMetrics } from '../types';
@@ -201,15 +202,15 @@ export class DrumsAcademyGame implements MiniGame {
     `;
 
     const ctrlHost = prep.querySelector('#oa-drums-prep-controls')!;
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir ritmo por género');
     DRUM_GROOVES.forEach((g, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `[${g.level}] ${g.title} · ${g.genre} (${g.bpm} BPM)`;
       if (idx === this.grooveIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
 
     const bpmRow = document.createElement('div');
@@ -587,15 +588,15 @@ export class DrumsAcademyGame implements MiniGame {
     const grp = document.createElement('div');
     grp.className = 'oa-mus-toolbar-group';
 
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir ritmo por género');
     DRUM_GROOVES.forEach((gr, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `[${gr.level}] ${gr.title} · ${gr.genre} (${gr.bpm} BPM)`;
       if (idx === this.grooveIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.grooveIdx = Number(sel.value);
@@ -650,15 +651,15 @@ export class DrumsAcademyGame implements MiniGame {
     grp.className = 'oa-mus-toolbar-group';
 
     if (this.isPractice) {
-      const sel = document.createElement('select');
+      const sel = createSelect();
       sel.className = 'oa-mus-select';
       sel.setAttribute('aria-label', 'Elegir ritmo guiado');
       DRUM_GROOVES.forEach((gr, idx) => {
-        const opt = document.createElement('option');
+        const opt = { value: '', textContent: '', selected: false };
         opt.value = String(idx);
         opt.textContent = `${gr.title} (${gr.genre})`;
         if (idx === this.grooveIdx) opt.selected = true;
-        sel.appendChild(opt);
+        sel.addOption(opt);
       });
       sel.addEventListener('change', () => {
         this.grooveIdx = Number(sel.value);
@@ -744,15 +745,15 @@ export class DrumsAcademyGame implements MiniGame {
     const grp = document.createElement('div');
     grp.className = 'oa-mus-toolbar-group';
 
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir ejercicio de independencia');
     DRUM_INDEPENDENCE.forEach((item, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = item.title;
       if (idx === this.indepIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.indepIdx = Number(sel.value);

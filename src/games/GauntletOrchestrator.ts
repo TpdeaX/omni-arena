@@ -45,6 +45,17 @@ import { SymbolSpeed2DGame } from './SymbolSpeed2DGame';
 import { VerbalFluency2DGame } from './VerbalFluency2DGame';
 import { WordBomb2DGame } from './WordBomb2DGame';
 import { Osu2DGame } from './Osu2DGame';
+import { Battleship2DGame } from './Battleship2DGame';
+import { CachoPeruano2DGame } from './CachoPeruano2DGame';
+import { CharadesParty2DGame } from './CharadesParty2DGame';
+import { Connect42DGame } from './Connect42DGame';
+import { Domino2DGame } from './Domino2DGame';
+import { ImpostorParty2DGame } from './ImpostorParty2DGame';
+import { Jenga3DGame } from './Jenga3DGame';
+import { PartyPrompts2DGame } from './PartyPrompts2DGame';
+import { SapoPeruano3DGame } from './SapoPeruano3DGame';
+import { TutiFruti2DGame } from './TutiFruti2DGame';
+import { UnoParty2DGame } from './UnoParty2DGame';
 
 export function createMiniGame(id: StandaloneGameId, isSlice: boolean): MiniGame {
   switch (id) {
@@ -134,6 +145,29 @@ export function createMiniGame(id: StandaloneGameId, isSlice: boolean): MiniGame
       return new SymbolSpeed2DGame(isSlice);
     case 'verbal2d':
       return new VerbalFluency2DGame(isSlice);
+    // 11 juegos de Mesa y Fiesta (siempre partida completa, nunca tramo de circuito)
+    case 'uno2d':
+      return new UnoParty2DGame();
+    case 'jenga3d':
+      return new Jenga3DGame();
+    case 'sapo3d':
+      return new SapoPeruano3DGame();
+    case 'cacho2d':
+      return new CachoPeruano2DGame();
+    case 'tutifruti2d':
+      return new TutiFruti2DGame();
+    case 'battleship2d':
+      return new Battleship2DGame();
+    case 'connect4_2d':
+      return new Connect42DGame();
+    case 'domino2d':
+      return new Domino2DGame();
+    case 'impostor2d':
+      return new ImpostorParty2DGame();
+    case 'charades2d':
+      return new CharadesParty2DGame();
+    case 'partycards2d':
+      return new PartyPrompts2DGame();
   }
 }
 

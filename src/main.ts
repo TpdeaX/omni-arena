@@ -5,7 +5,7 @@ import { DIAGNOSTIC_STAGES } from './state/NeuroStore';
 import { profileStore } from './state/ProfileStore';
 import { GameModeId, NeuroPillar, RunMetrics, StandaloneGameId } from './types';
 import { HubView } from './ui/HubView';
-import { NeuroLabView, showActiveMicroPause } from './ui/NeuroLabView';
+import { showActiveMicroPause } from './ui/NeuroLabView';
 import { bindEcoThemeSync } from './utils/ecosystem';
 
 const root = document.getElementById('app')!;
@@ -19,7 +19,6 @@ synthAudio.setConfig(settings.volume, settings.muted);
 
 let activeShell: GameShell | null = null;
 let currentHub: HubView | null = null;
-let currentNeuroLab: NeuroLabView | null = null;
 let activePauseCleanup: (() => void) | null = null;
 let returnDestination: 'hub' | 'neurolab' = 'hub';
 
@@ -30,8 +29,6 @@ function clearActiveViews(): void {
   activeShell = null;
   currentHub?.destroy();
   currentHub = null;
-  currentNeuroLab?.destroy();
-  currentNeuroLab = null;
 }
 
 function setHashSilently(nextHash: string): void {
@@ -45,29 +42,30 @@ function setHashSilently(nextHash: string): void {
   }
 }
 
-function showHub(): void {
+/** NeuroLab es una pestaña del Hub: al volver de una sesión se abre el Hub en esa pestaña. */
+function showHub(notice?: string): void {
   clearActiveViews();
-  returnDestination = 'hub';
-  if (window.location.hash === '#neurolab') {
+  returnDestination = profileStore.get().settings.hubTab === 'neurolab' ? 'neurolab' : 'hub';
+  if (window.location.hash.toLowerCase() === '#neurolab') {
     setHashSilently('');
   }
-  currentHub = new HubView(root, (m, p, inf) => launchMode(m, p, inf, 'hub'), () => showNeuroLab());
+  currentHub = new HubView(
+    root,
+    (m, p, inf) =>
+      launchMode(m, p, inf, profileStore.get().settings.hubTab === 'neurolab' ? 'neurolab' : 'hub'),
+    {
+      onStartDiagnostic: startDiagnosticPlaylist,
+      onStartDailySession: startDailySmartPlaylist,
+      onStartCourseDay: startCourseDaySession,
+    }
+  );
+  if (notice) currentHub.setNeuroNotice(notice);
   currentHub.render();
 }
 
 function showNeuroLab(notice?: string): void {
-  clearActiveViews();
-  returnDestination = 'neurolab';
-  setHashSilently('#neurolab');
-  currentNeuroLab = new NeuroLabView(root, {
-    onBackToHub: showHub,
-    onLaunchMode: (m, p, inf) => launchMode(m, p, inf, 'neurolab'),
-    onStartDiagnostic: startDiagnosticPlaylist,
-    onStartDailySession: startDailySmartPlaylist,
-    onStartCourseDay: startCourseDaySession,
-  });
-  if (notice) currentNeuroLab.setNotice(notice);
-  currentNeuroLab.render();
+  profileStore.updateSettings({ hubTab: 'neurolab' });
+  showHub(notice);
 }
 
 function launchMode(
@@ -198,20 +196,12 @@ function startCourseDaySession(courseId: string, dayNumber: number, modeId: Stan
 bindEcoThemeSync((theme) => {
   profileStore.applyExternalTheme(theme);
   document.documentElement.setAttribute('data-theme', theme);
-  if (currentHub) {
-    currentHub.render();
-  } else if (currentNeuroLab) {
-    currentNeuroLab.render();
-  }
+  currentHub?.render();
 });
 
 window.addEventListener('hashchange', () => {
   if (activeShell) return;
-  if (window.location.hash.toLowerCase() === '#neurolab') {
-    if (!currentNeuroLab) showNeuroLab();
-  } else if (currentNeuroLab) {
-    showHub();
-  }
+  if (window.location.hash.toLowerCase() === '#neurolab') showNeuroLab();
 });
 
 if (window.location.hash.toLowerCase() === '#neurolab') {
@@ -227,7 +217,6 @@ void profileStore.syncFromCloud(false).then((res) => {
     document.documentElement.setAttribute('data-motion', s.reduceMotion ? 'reduced' : 'normal');
     synthAudio.setConfig(s.volume, s.muted);
     currentHub?.render();
-    currentNeuroLab?.render();
   }
 });
 

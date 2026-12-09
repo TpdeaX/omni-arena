@@ -1,9 +1,13 @@
 import { synthAudio } from '../audio/SynthAudio';
 import { axisTrainLine, DIFFICULTY_META, GAME_CATALOG } from '../catalog';
-import { Icons } from '../icons';
+import { Icons, partyModeIcon } from '../icons';
 import { profileStore } from '../state/ProfileStore';
 import { ControlHint, DifficultyId, GameModeId } from '../types';
 import { detectTouchPrimary } from '../utils/input';
+import '../styles/guide-steps.css';
+
+/** Pasos del tutorial: la guía de todos los juegos abre en el paso 1 (ver guide-steps.css). */
+export const GUIDE_STEP_LABELS = ['Cómo se juega y ejemplo', 'Controles y secciones'] as const;
 
 const GUIDE_DIFFICULTIES: DifficultyId[] = [
   'chill',
@@ -100,7 +104,7 @@ export function getModeIconSvg(id: GameModeId, size = 22): string {
     case 'wordbomb2d':
       return Icons.verbal(size);
     default:
-      return Icons.omni(size);
+      return partyModeIcon(id, size) ?? Icons.omni(size);
   }
 }
 
@@ -145,6 +149,7 @@ export class GuideOverlay {
   private userInteracted = false;
   private prevFocus: HTMLElement | null = null;
   private selectedInfinite = false;
+  private stepIdx = 0;
 
   constructor(host: HTMLElement, modeId: GameModeId, options: GuideOverlayOptions) {
     this.host = host;
@@ -154,6 +159,7 @@ export class GuideOverlay {
 
   public open(): void {
     this.close(true);
+    this.stepIdx = 0;
     this.prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const desc = GAME_CATALOG[this.modeId];
@@ -182,10 +188,41 @@ export class GuideOverlay {
       </button>`;
     }).join('');
 
+    const sections = desc.guide.sectionTutorials ?? [];
+    const tabsHtml = GUIDE_STEP_LABELS.map(
+      (label, i) => `<button type="button" role="tab" class="oa-guide-tab ${i === 0 ? 'is-active' : ''}" id="oa-guide-tab-${i}" aria-controls="oa-guide-panel-${i}" aria-selected="${
+        i === 0 ? 'true' : 'false'
+      }" tabindex="${i === 0 ? '0' : '-1'}" data-guide-step="${i}"><span class="oa-guide-tab-num">${i + 1}</span><span>${label}</span></button>`
+    ).join('');
+
+    const howHtml = desc.guide.howToPlay
+      .map(
+        (step, i) =>
+          `<li class="oa-guide-step-card"><span class="oa-guide-step-num" aria-hidden="true">${i + 1}</span><span>${step}</span></li>`
+      )
+      .join('');
+
+    const sectionsHtml =
+      sections.length > 0
+        ? `<section class="oa-guide-box" aria-label="Tutorial por secciones y modos">
+            <div class="oa-guide-sec-head"><span class="oa-guide-chip">${Icons.layers(15)}</span><h3>Tutorial por secciones y modos</h3></div>
+            <div class="oa-guide-sections-grid">
+              ${sections
+                .map(
+                  (sec) => `<div class="oa-guide-section-item">
+                    <strong>${sec.name}</strong>
+                    <span>${sec.tip}</span>
+                  </div>`
+                )
+                .join('')}
+            </div>
+          </section>`
+        : '';
+
     const el = document.createElement('div');
     el.className = 'oa-overlay oa-guide-overlay';
     el.innerHTML = `
-      <div class="oa-modal oa-guide-modal" role="dialog" aria-modal="true" aria-labelledby="oa-guide-title" style="--guide-accent:${desc.accent}; --guide-soft:${desc.accentSoft}">
+      <div class="oa-modal oa-guide-modal oa-guide-wizard" role="dialog" aria-modal="true" aria-labelledby="oa-guide-title" style="--guide-accent:${desc.accent}; --guide-soft:${desc.accentSoft}">
         <div class="oa-guide-head">
           <div class="oa-guide-title-wrap">
             <div class="oa-diamond-badge" style="--em-accent:${desc.accent}">
@@ -202,65 +239,64 @@ export class GuideOverlay {
           </button>
         </div>
 
-        <p class="oa-guide-objective"><strong>Objetivo:</strong> ${desc.guide.objective}<span class="oa-train-line">${axisTrainLine(desc.axis)}</span></p>
-
-        <div class="oa-guide-columns">
-          <section class="oa-guide-box" aria-label="Ejemplo visual">
-            <div class="oa-guide-box-head">
-              <h3>Ejemplo</h3>
-              <span class="oa-guide-counter" id="oa-guide-counter">1/${frames.length}</span>
-            </div>
-            <div class="oa-guide-frame-stage" id="oa-guide-frame-stage"></div>
-            <p class="oa-guide-caption" id="oa-guide-caption"></p>
-            ${
-              frames.length > 1
-                ? `<div class="oa-guide-frame-nav">
-                    <button type="button" class="oa-btn oa-btn-sm" id="oa-guide-prev">${Icons.arrowLeft(14)}<span>Anterior</span></button>
-                    <button type="button" class="oa-btn oa-btn-sm" id="oa-guide-next"><span>Siguiente</span>${Icons.arrowRight(14)}</button>
-                  </div>`
-                : ''
-            }
-          </section>
-
-          <section class="oa-guide-box" aria-label="Botones y teclas">
-            <div class="oa-guide-box-head">
-              <h3>Botones y teclas</h3>
-            </div>
-            <div class="oa-guide-hints">
-              ${desc.guide.controls.map((c) => renderControlHintRow(c, isTouch)).join('')}
-            </div>
-          </section>
+        <div class="oa-guide-tabs" role="tablist" aria-label="Pasos del tutorial">
+          ${tabsHtml}
+          <div class="oa-guide-step-nav">
+            <span class="oa-guide-step-count" id="oa-guide-step-count" aria-live="polite">Paso 1 de ${GUIDE_STEP_LABELS.length}</span>
+            <button type="button" class="oa-btn oa-btn-sm" id="oa-guide-step-prev">${Icons.arrowLeft(14)}<span>Anterior</span></button>
+            <button type="button" class="oa-btn oa-btn-sm oa-btn-primary" id="oa-guide-step-next"><span>Siguiente</span>${Icons.arrowRight(14)}</button>
+          </div>
         </div>
 
-        <section class="oa-guide-steps" aria-label="Cómo se juega">
-          <h3>Cómo se juega</h3>
-          <ol>
-            ${desc.guide.howToPlay.map((step) => `<li>${step}</li>`).join('')}
-          </ol>
-        </section>
-
-        ${
-          desc.guide.sectionTutorials && desc.guide.sectionTutorials.length > 0
-            ? `<section class="oa-guide-sections" aria-label="Tutorial por secciones y modos">
-                <h3>Tutorial por secciones y modos</h3>
-                <div class="oa-guide-sections-grid">
-                  ${desc.guide.sectionTutorials
-                    .map(
-                      (sec) => `<div class="oa-guide-section-item">
-                        <strong>${sec.name}</strong>
-                        <span>${sec.tip}</span>
-                      </div>`
-                    )
-                    .join('')}
+        <div class="oa-guide-body">
+          <div class="oa-guide-panel" role="tabpanel" id="oa-guide-panel-0" aria-labelledby="oa-guide-tab-0">
+            <div class="oa-guide-col">
+              <p class="oa-guide-objective"><strong>Objetivo:</strong> ${desc.guide.objective}<span class="oa-train-line">${axisTrainLine(desc.axis)}</span></p>
+              <section class="oa-guide-steps" aria-label="Cómo se juega">
+                <div class="oa-guide-sec-head"><span class="oa-guide-chip">${Icons.bookOpen(15)}</span><h3>Cómo se juega, paso a paso</h3></div>
+                <ol class="oa-guide-step-list">${howHtml}</ol>
+              </section>
+            </div>
+            <div class="oa-guide-col">
+              <section class="oa-guide-box" aria-label="Ejemplo visual">
+                <div class="oa-guide-box-head">
+                  <div class="oa-guide-sec-head"><span class="oa-guide-chip">${Icons.eye(15)}</span><h3>Ejemplo</h3></div>
+                  <div class="oa-guide-frame-nav">
+                    <span class="oa-guide-counter" id="oa-guide-counter">1/${frames.length}</span>
+                    ${
+                      frames.length > 1
+                        ? `<button type="button" class="oa-btn oa-btn-sm" id="oa-guide-prev" aria-label="Ejemplo anterior">${Icons.arrowLeft(14)}</button>
+                           <button type="button" class="oa-btn oa-btn-sm" id="oa-guide-next" aria-label="Ejemplo siguiente">${Icons.arrowRight(14)}</button>`
+                        : ''
+                    }
+                  </div>
                 </div>
-              </section>`
-            : ''
-        }
+                <div class="oa-guide-frame-stage" id="oa-guide-frame-stage"></div>
+                <p class="oa-guide-caption" id="oa-guide-caption"></p>
+              </section>
+              ${
+                !isCircuit
+                  ? `<p class="oa-guide-compare"><strong>Práctica:</strong> ${desc.guide.practice} · <strong>Reto:</strong> ${desc.guide.challenge}</p>`
+                  : ''
+              }
+            </div>
+          </div>
 
-        ${
-          !isCircuit
-            ? `<section class="oa-guide-config" aria-label="Dificultad y modo de sesión">
-                <div class="oa-guide-diff-row">
+          <div class="oa-guide-panel ${sections.length === 0 ? 'oa-guide-panel--solo' : ''}" role="tabpanel" id="oa-guide-panel-1" aria-labelledby="oa-guide-tab-1" hidden>
+            <section class="oa-guide-box" aria-label="Botones y teclas">
+              <div class="oa-guide-sec-head"><span class="oa-guide-chip">${Icons.sliders(15)}</span><h3>Botones y teclas</h3></div>
+              <div class="oa-guide-hints">
+                ${desc.guide.controls.map((c) => renderControlHintRow(c, isTouch)).join('')}
+              </div>
+            </section>
+            ${sectionsHtml}
+          </div>
+        </div>
+
+        <div class="oa-guide-foot">
+          ${
+            !isCircuit
+              ? `<div class="oa-guide-diff-row">
                   <div class="oa-guide-diff-head">
                     <span class="oa-guide-config-title">${Icons.sliders(15)}<span>Cambiar dificultad</span></span>
                     <span class="oa-guide-diff-desc" id="oa-guide-diff-desc">${diffMeta.desc}</span>
@@ -268,69 +304,68 @@ export class GuideOverlay {
                   <div class="oa-guide-diff-pills" id="oa-guide-diff-pills">
                     ${diffButtonsHtml}
                   </div>
-                </div>
-                ${
-                  supportsInfinite
-                    ? `<label class="oa-guide-infinite-toggle" id="oa-guide-inf-wrap">
-                        <div class="oa-guide-inf-left">
-                          <input type="checkbox" id="oa-guide-infinite-check" ${this.selectedInfinite ? 'checked' : ''} />
-                          <span class="oa-guide-inf-title">${Icons.infinity(16)}<span>Modo Infinito (sin límite de tiempo)</span></span>
-                        </div>
-                        <span class="oa-guide-inf-desc">Juega rondas continuas cada vez más exigentes hasta agotar escudos o pulsar Finalizar y puntuar.</span>
-                      </label>`
-                    : ''
-                }
-              </section>`
-            : ''
-        }
-
-        ${
-          this.options.context === 'hub'
-            ? `<div class="oa-guide-actions">
-                ${
-                  isCircuit
-                    ? `<button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-challenge">
-                        ${Icons.play(16)}<span>${this.modeId === 'ranked' ? 'EMPEZAR CLASIFICATORIA' : 'EMPEZAR CIRCUITO'}</span>
-                      </button>`
-                    : `<button type="button" class="oa-btn oa-guide-cta oa-guide-practice-btn" id="oa-guide-practice">
-                        ${Icons.bookOpen(16)}<span>Empezar práctica (sin perder vidas)</span>
-                      </button>
-                      <button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-challenge">
-                        ${Icons.play(16)}<span id="oa-guide-challenge-label">${
-                          this.selectedInfinite ? 'Empezar reto infinito' : 'Empezar reto (Oficial)'
-                        }</span>
-                      </button>`
-                }
-              </div>
+                </div>`
+              : ''
+          }
+          <div class="oa-guide-foot-row">
+            <div class="oa-guide-foot-opts">
               ${
-                !isCircuit
-                  ? `<p class="oa-guide-compare"><strong>Práctica:</strong> ${desc.guide.practice} · <strong>Reto:</strong> ${desc.guide.challenge}</p>
-                     <label class="oa-guide-skip">
-                       <input type="checkbox" id="oa-guide-skip-check" ${skipChecked ? 'checked' : ''} />
-                       <span>Entrar directo la próxima vez (en Modo Reto)</span>
-                     </label>`
+                supportsInfinite
+                  ? `<label class="oa-guide-infinite-toggle" id="oa-guide-inf-wrap" title="Juega rondas continuas cada vez más exigentes hasta agotar escudos o pulsar Finalizar y puntuar.">
+                      <input type="checkbox" id="oa-guide-infinite-check" ${this.selectedInfinite ? 'checked' : ''} />
+                      <span class="oa-guide-inf-title">${Icons.infinity(16)}<span>Modo Infinito (sin límite de tiempo)</span></span>
+                    </label>`
                   : ''
-              }`
-            : `<div class="oa-guide-actions">
-                <button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-resume">
-                  ${Icons.play(16)}<span>Volver a la partida</span>
-                </button>
-                ${
-                  isCircuit
-                    ? `<button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-challenge">
-                        ${Icons.refresh(16)}<span>Reiniciar circuito</span>
-                      </button>`
-                    : `<button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-practice">
-                        ${Icons.bookOpen(16)}<span>Reiniciar en Práctica</span>
-                      </button>
-                      <button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-challenge">
-                        ${Icons.refresh(16)}<span id="oa-guide-restart-label">${
-                          this.selectedInfinite ? 'Reiniciar en Reto Infinito' : 'Reiniciar en Reto'
-                        }</span>
-                      </button>`
-                }
-              </div>`
-        }
+              }
+              ${
+                this.options.context === 'hub' && !isCircuit
+                  ? `<label class="oa-guide-skip">
+                      <input type="checkbox" id="oa-guide-skip-check" ${skipChecked ? 'checked' : ''} />
+                      <span>Entrar directo la próxima vez (en Modo Reto)</span>
+                    </label>`
+                  : ''
+              }
+            </div>
+            ${
+              this.options.context === 'hub'
+                ? `<div class="oa-guide-actions">
+                    ${
+                      isCircuit
+                        ? `<button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-challenge">
+                            ${Icons.play(16)}<span>${this.modeId === 'ranked' ? 'EMPEZAR CLASIFICATORIA' : 'EMPEZAR CIRCUITO'}</span>
+                          </button>`
+                        : `<button type="button" class="oa-btn oa-guide-cta oa-guide-practice-btn" id="oa-guide-practice">
+                            ${Icons.bookOpen(16)}<span>Empezar práctica (sin perder vidas)</span>
+                          </button>
+                          <button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-challenge">
+                            ${Icons.play(16)}<span id="oa-guide-challenge-label">${
+                              this.selectedInfinite ? 'Empezar reto infinito' : 'Empezar reto (Oficial)'
+                            }</span>
+                          </button>`
+                    }
+                  </div>`
+                : `<div class="oa-guide-actions">
+                    <button type="button" class="oa-btn oa-btn-primary oa-guide-cta" id="oa-guide-resume">
+                      ${Icons.play(16)}<span>Volver a la partida</span>
+                    </button>
+                    ${
+                      isCircuit
+                        ? `<button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-challenge">
+                            ${Icons.refresh(16)}<span>Reiniciar circuito</span>
+                          </button>`
+                        : `<button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-practice">
+                            ${Icons.bookOpen(16)}<span>Reiniciar en Práctica</span>
+                          </button>
+                          <button type="button" class="oa-btn oa-guide-cta" id="oa-guide-restart-challenge">
+                            ${Icons.refresh(16)}<span id="oa-guide-restart-label">${
+                              this.selectedInfinite ? 'Reiniciar en Reto Infinito' : 'Reiniciar en Reto'
+                            }</span>
+                          </button>`
+                    }
+                  </div>`
+            }
+          </div>
+        </div>
       </div>
     `;
 
@@ -353,6 +388,34 @@ export class GuideOverlay {
       el.querySelector<HTMLElement>('#oa-guide-resume') ??
       el.querySelector<HTMLElement>('#oa-guide-challenge');
     firstFocus?.focus();
+  }
+
+  /** Muestra el paso `idx` (pestaña + panel + contador); `focusTab` mueve el foco a la pestaña. */
+  private setStep(idx: number, focusTab = false): void {
+    if (!this.overlayEl) return;
+    const last = GUIDE_STEP_LABELS.length - 1;
+    this.stepIdx = Math.max(0, Math.min(last, idx));
+    const el = this.overlayEl;
+    el.querySelectorAll<HTMLButtonElement>('[data-guide-step]').forEach((tab) => {
+      const on = Number(tab.dataset.guideStep) === this.stepIdx;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tab.focus();
+    });
+    el.querySelectorAll<HTMLElement>('.oa-guide-panel').forEach((panel, i) => {
+      panel.hidden = i !== this.stepIdx;
+    });
+    const count = el.querySelector('#oa-guide-step-count');
+    if (count) count.textContent = `Paso ${this.stepIdx + 1} de ${GUIDE_STEP_LABELS.length}`;
+    const prev = el.querySelector<HTMLButtonElement>('#oa-guide-step-prev');
+    const next = el.querySelector<HTMLButtonElement>('#oa-guide-step-next');
+    if (prev) prev.disabled = this.stepIdx === 0;
+    if (next) next.disabled = this.stepIdx === last;
+    // Un botón deshabilitado pierde el foco: pásalo al botón opuesto.
+    if (next?.disabled && document.activeElement === next) prev?.focus();
+    else if (prev?.disabled && document.activeElement === prev) next?.focus();
+    el.querySelector('.oa-guide-body')?.scrollTo?.({ top: 0 });
   }
 
   private renderFrame(): void {
@@ -398,6 +461,22 @@ export class GuideOverlay {
         this.handleCancel();
       }
     });
+
+    el.querySelectorAll<HTMLButtonElement>('[data-guide-step]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        synthAudio.uiClick();
+        this.setStep(Number(tab.dataset.guideStep));
+      });
+    });
+    el.querySelector('#oa-guide-step-prev')?.addEventListener('click', () => {
+      synthAudio.uiClick();
+      this.setStep(this.stepIdx - 1);
+    });
+    el.querySelector('#oa-guide-step-next')?.addEventListener('click', () => {
+      synthAudio.uiClick();
+      this.setStep(this.stepIdx + 1);
+    });
+    this.setStep(0);
 
     el.querySelector('#oa-guide-prev')?.addEventListener('click', () => {
       this.stopAuto();
@@ -505,12 +584,18 @@ export class GuideOverlay {
       this.handleCancel();
       return;
     }
+    if ((e.code === 'ArrowRight' || e.code === 'ArrowLeft') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.setStep(this.stepIdx + (e.code === 'ArrowRight' ? 1 : -1), document.activeElement?.getAttribute('role') === 'tab');
+      return;
+    }
     if (e.key === 'Tab') {
       const focusables = Array.from(
         this.overlayEl.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
-      );
+      ).filter((n) => n.closest('[hidden]') === null);
       if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];

@@ -19,6 +19,16 @@ export function normalizeSupabaseUrl(input: string): string {
   return raw;
 }
 
+/** Nunca mostrar errores crudos: sin red, proyecto pausado o 404 se explican igual. */
+export function friendlyCloudError(status?: number): string {
+  const base =
+    'Modo local activo · No se pudo conectar con Supabase (tu proyecto puede estar pausado o sin conexión). Tus datos siguen guardados en este dispositivo.';
+  if (status === 401 || status === 403) {
+    return 'Modo local activo · Supabase rechazó la llave (revisa la Anon Key). Tus datos siguen guardados en este dispositivo.';
+  }
+  return base;
+}
+
 class ArenaCloudSyncService {
   private config: CloudSyncConfig;
 
@@ -97,11 +107,18 @@ class ArenaCloudSyncService {
   }
 
   public async pushProfile(profile: PlayerProfile): Promise<{ ok: boolean; message: string }> {
+    return this.pushScope('arena_profile', profile, profile.updatedAt || Date.now());
+  }
+
+  public async pushScope(
+    scope: string,
+    payload: unknown,
+    ts = Date.now()
+  ): Promise<{ ok: boolean; message: string }> {
     this.reloadConfig();
     if (!this.isConfigured()) {
       return { ok: false, message: 'Completa URL, Anon Key y código de espacio.' };
     }
-    const ts = profile.updatedAt || Date.now();
     try {
       const res = await fetch(
         `${this.config.supabaseUrl}/rest/v1/ecosystem_state?on_conflict=space_code,scope`,
@@ -115,18 +132,18 @@ class ArenaCloudSyncService {
           },
           body: JSON.stringify({
             space_code: this.config.spaceCode,
-            scope: 'arena_profile',
-            payload: profile,
+            scope,
+            payload,
             updated_at: ts,
           }),
         }
       );
       if (!res.ok) {
-        return { ok: false, message: `Error Supabase (${res.status})` };
+        return { ok: false, message: friendlyCloudError(res.status) };
       }
       return { ok: true, message: `Sincronizado en «${this.config.spaceCode}».` };
     } catch {
-      return { ok: false, message: 'Sin conexión con Supabase.' };
+      return { ok: false, message: friendlyCloudError() };
     }
   }
 
@@ -154,7 +171,7 @@ class ArenaCloudSyncService {
         }
       );
       if (!res.ok) {
-        return { ok: false, payload: null, updatedAt: 0, message: `Error Supabase (${res.status})` };
+        return { ok: false, payload: null, updatedAt: 0, message: friendlyCloudError(res.status) };
       }
       const rows = (await res.json()) as Array<{ payload?: T; updated_at?: number }>;
       const row = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
@@ -165,7 +182,7 @@ class ArenaCloudSyncService {
         message: row ? 'Datos descargados desde Supabase.' : 'Sin datos previos en este espacio.',
       };
     } catch {
-      return { ok: false, payload: null, updatedAt: 0, message: 'Error de red con Supabase.' };
+      return { ok: false, payload: null, updatedAt: 0, message: friendlyCloudError() };
     }
   }
 

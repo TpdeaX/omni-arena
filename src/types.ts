@@ -4,9 +4,9 @@ export type DifficultyId = 'chill' | 'standard' | 'hyper' | 'adaptive' | 'progre
 
 export type ThemeMode = 'day' | 'night';
 
-export type GameCategory = 'academy' | 'dexterity2d' | 'action3d' | 'circuit';
+export type GameCategory = 'academy' | 'dexterity2d' | 'action3d' | 'circuit' | 'boardparty';
 
-export type HubTabId = 'academy' | 'dexterity2d' | 'action3d' | 'all';
+export type HubTabId = 'academy' | 'neurolab' | 'boardparty' | 'dexterity2d' | 'action3d' | 'all';
 
 export type AcademySubFilter = 'all' | 'neuro' | 'music' | 'iq' | 'strategy';
 
@@ -68,6 +68,18 @@ export type GameModeId =
   | 'logicseq2d'
   | 'memorypath2d'
   | 'wordbomb2d'
+  // Mesa y Fiesta (11): vs bots o Pass & Play
+  | 'uno2d'
+  | 'jenga3d'
+  | 'sapo3d'
+  | 'cacho2d'
+  | 'tutifruti2d'
+  | 'battleship2d'
+  | 'connect4_2d'
+  | 'domino2d'
+  | 'impostor2d'
+  | 'charades2d'
+  | 'partycards2d'
   // NeuroLab (7 disciplinas científicas NeuroNation++)
   | 'mackworth2d'
   | 'chainmath2d'
@@ -123,6 +135,8 @@ export interface GameDescriptor {
   keywords?: string[];
   supportsInfinite?: boolean;
   academyGroup?: Exclude<AcademySubFilter, 'all'>;
+  /** 'boardparty' lo muestra en la pestaña Mesa y Fiesta sin cambiar su categoría. */
+  tags?: string[];
   guide: GameGuideSpec;
 }
 
@@ -140,6 +154,11 @@ export interface RunMetrics {
   grazes?: number;
   puzzlesSolved?: number;
   wavesCleared?: number;
+  /** Puzzles por movimientos (Hanói): el resumen muestra MOVIMIENTOS en vez de COMBO MÁX. */
+  moves?: number;
+  optimalMoves?: number;
+  /** Partida en grupo (Pass & Play): suma XP ligera y no toca radar, récords ni racha. */
+  partySession?: boolean;
   durationSec: number;
   survived: boolean;
   axisPerformances: Partial<Record<SkillAxis, number>>;
@@ -169,6 +188,11 @@ export interface UserSettings {
   hubTab?: HubTabId;
   academySubFilter?: AcademySubFilter;
   skipGuideFor?: Partial<Record<GameModeId, boolean>>;
+}
+
+/** Lógica pura de la pestaña Mesa y Fiesta (se prueba sin DOM). */
+export function isBoardPartyGame(desc: Pick<GameDescriptor, 'tags'>): boolean {
+  return Boolean(desc.tags?.includes('boardparty'));
 }
 
 export type NeuroPillar = 'memory' | 'attention' | 'speed' | 'reasoning';

@@ -1,26 +1,16 @@
 import { Icons } from '../../icons';
+import { hasVisibleModal, isTypingTarget } from '../../utils/input';
 import { GameContext } from '../../types';
 
 /**
  * Evita que los atajos de instrumento disparen notas cuando hay un modal abierto
- * (Guía, Pausa) o el foco está dentro de un input/select/textarea.
+ * (Guía, Pausa) o el foco está escribiendo en un campo.
  */
 export function shouldIgnoreGameHotkey(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
   if (e.key === 'Escape' || e.key === '?') return true;
-  const target = e.target as HTMLElement | null;
-  const tag = target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
-    return true;
-  }
-  const activeTag = document.activeElement?.tagName;
-  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
-    return true;
-  }
-  if (document.querySelector('.oa-overlay, [role="dialog"][aria-modal="true"]')) {
-    return true;
-  }
-  return false;
+  if (isTypingTarget(e.target as Element | null) || isTypingTarget(document.activeElement)) return true;
+  return hasVisibleModal(document);
 }
 
 export interface ActionBtnOpts {

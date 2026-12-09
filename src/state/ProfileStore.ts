@@ -518,8 +518,12 @@ export class ProfileStore {
 
     this.profile.playCounts[metrics.modeId] = (this.profile.playCounts[metrics.modeId] ?? 0) + 1;
 
-    if (!qualifiedForRank) {
-      const xpEarned = Math.max(5, Math.min(20, Math.round(metrics.durationSec * 0.5)));
+    // Fiesta (Pass & Play): XP ligera y nada más; el radar, los récords y la racha son de partidas individuales.
+    if (!qualifiedForRank || metrics.partySession) {
+      const party = Boolean(metrics.partySession);
+      const xpEarned = party
+        ? Math.max(8, Math.min(45, Math.round(metrics.durationSec * 0.4)))
+        : Math.max(5, Math.min(20, Math.round(metrics.durationSec * 0.5)));
       this.profile.xp += xpEarned;
       let leveledUp = false;
       while (this.profile.xp >= xpForLevel(this.profile.level)) {
@@ -533,10 +537,12 @@ export class ProfileStore {
         xpEarned,
         leveledUp,
         isNewBest: false,
-        runRank: 'C',
+        runRank: party ? 'FIESTA' : 'C',
         qualifiedForRank: false,
         coachingTips: [
-          'Sesión infinita finalizada antes del umbral mínimo (20s activos o 3 aciertos/rondas): no altera tu radar ni racha diaria.',
+          party
+            ? 'Partida en grupo: suma XP ligera y no modifica tu radar, tus récords ni tu racha diaria.'
+            : 'Sesión infinita finalizada antes del umbral mínimo (20s activos o 3 aciertos/rondas): no altera tu radar ni racha diaria.',
         ],
       };
     }

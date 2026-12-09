@@ -2651,7 +2651,7 @@ button {
 
 .oa-hint-action {
   color: var(--ink-secondary);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .oa-guide-steps ol {

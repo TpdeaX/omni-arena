@@ -1,3 +1,4 @@
+import { createSelect } from '../ui/CustomControls';
 import { synthAudio } from '../audio/SynthAudio';
 import { Icons } from '../icons';
 import { GameContext, MiniGame, RunMetrics } from '../types';
@@ -68,6 +69,7 @@ export class StringsAcademyGame implements MiniGame {
   private songStepHit = false;
   private songWaitMode = true;
   private songRunning = false;
+  private songCountdown = 0;
   private songBeatTimer = 0;
   private songBeatDuration = 1.0;
 
@@ -194,16 +196,16 @@ export class StringsAcademyGame implements MiniGame {
     `;
 
     const ctrlHost = prep.querySelector('#oa-strings-prep-controls')!;
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir canción o riff');
     STRING_SONGS.forEach((s, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       const instName = STRING_INSTRUMENTS[s.instrument].name.split(' ')[0];
       opt.textContent = `[${instName}] ${s.title} (${s.bpm} BPM)`;
       if (idx === this.songIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
 
     const bpmRow = document.createElement('div');
@@ -592,17 +594,17 @@ export class StringsAcademyGame implements MiniGame {
     const row = document.createElement('div');
     row.className = 'oa-mus-toolbar-group';
 
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir canción o riff de cuerdas');
     sel.disabled = !this.isPractice;
     STRING_SONGS.forEach((s, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       const tag = STRING_INSTRUMENTS[s.instrument].name.split(' ')[0];
       opt.textContent = `[${tag}] ${s.title} · ${s.genre}`;
       if (idx === this.songIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.songIdx = Number(sel.value);
@@ -797,22 +799,22 @@ export class StringsAcademyGame implements MiniGame {
     const grp = document.createElement('div');
     grp.className = 'oa-mus-toolbar-group';
 
-    const boxSel = document.createElement('select');
+    const boxSel = createSelect();
     boxSel.className = 'oa-mus-select';
     boxSel.setAttribute('aria-label', 'Elegir caja de escala');
     STRING_SCALE_BOXES.forEach((box, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = box.title;
       if (this.scaleBoxIdx === idx) opt.selected = true;
-      boxSel.appendChild(opt);
+      boxSel.addOption(opt);
     });
     if (this.scaleBoxIdx === null) {
-      const customOpt = document.createElement('option');
+      const customOpt = { value: '', textContent: '', selected: false };
       customOpt.value = 'custom';
       customOpt.textContent = 'Personalizada (mástil completo)';
       customOpt.selected = true;
-      boxSel.appendChild(customOpt);
+      boxSel.addOption(customOpt);
     }
     boxSel.addEventListener('change', () => {
       if (boxSel.value === 'custom') return;
@@ -839,15 +841,15 @@ export class StringsAcademyGame implements MiniGame {
       },
     });
 
-    const scaleSel = document.createElement('select');
+    const scaleSel = createSelect();
     scaleSel.className = 'oa-mus-select';
     scaleSel.setAttribute('aria-label', 'Tipo de escala');
     (Object.keys(SCALE_LABELS) as ScaleType[]).forEach((st) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = st;
       opt.textContent = SCALE_LABELS[st];
       if (this.scaleType === st) opt.selected = true;
-      scaleSel.appendChild(opt);
+      scaleSel.addOption(opt);
     });
     scaleSel.addEventListener('change', () => {
       this.scaleBoxIdx = null;
@@ -1088,6 +1090,9 @@ export class StringsAcademyGame implements MiniGame {
     this.songStepHit = false;
     this.songBeatTimer = 0;
     this.songRunning = autoTempo;
+    // En Reto, 3-2-1 con el objetivo ya iluminado antes de que corra el tempo.
+    this.songCountdown = autoTempo && !this.isPractice ? 3 : 0;
+    if (this.songCountdown > 0) this.announceCountdown(3);
     this.refreshSongBeatDuration();
   }
 
@@ -1098,8 +1103,20 @@ export class StringsAcademyGame implements MiniGame {
     this.songBeatDuration = ev.durBeats * (60 / this.bpm);
   }
 
+  private announceCountdown(n: number): void {
+    const song = STRING_SONGS[this.songIdx];
+    const ev = song.events[0];
+    const target =
+      ev?.string !== undefined && ev.fret !== undefined
+        ? `cuerda ${ev.string + 1} (tecla ${ev.string + 1}), traste ${ev.fret}`
+        : ev?.chordId
+        ? `acorde ${ev.chordId} y rasguea con Espacio`
+        : 'la nota iluminada';
+    this.ctx.toast(`${n} · Prepara ${target}`, 'accent');
+  }
+
   private recordSongStepHit(): void {
-    if (this.songStepHit) return;
+    if (this.songStepHit || this.songCountdown > 0) return;
     this.songStepHit = true;
     const deltaMs = this.songRunning
       ? Math.round((this.songBeatTimer / Math.max(0.15, this.songBeatDuration)) * 120)
@@ -1300,7 +1317,12 @@ export class StringsAcademyGame implements MiniGame {
     }
 
     // Song challenge/practice tempo advance
-    if (this.activeTab === 'songs' && this.songRunning) {
+    if (this.activeTab === 'songs' && this.songRunning && this.songCountdown > 0) {
+      const before = Math.ceil(this.songCountdown);
+      this.songCountdown = Math.max(0, this.songCountdown - dt);
+      const now = Math.ceil(this.songCountdown);
+      if (now > 0 && now < before) this.announceCountdown(now);
+    } else if (this.activeTab === 'songs' && this.songRunning) {
       this.songBeatTimer += dt;
       const fill = this.actionPanelEl?.querySelector('#oa-strings-tempo-fill') as HTMLDivElement | null;
       if (fill) {

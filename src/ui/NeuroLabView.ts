@@ -10,20 +10,21 @@ import {
   NEURO_COURSES,
   NEURO_PILLAR_META,
   NEURO_PILLARS,
-  NEUROLAB_CORE_IDS,
   readAtelierVitalityFromStorage,
   TransferCard,
 } from '../state/NeuroStore';
 import { profileStore } from '../state/ProfileStore';
 import { GameModeId, NeuroHistoryEntry, NeuroProfile, StandaloneGameId } from '../types';
-import { renderEcoSwitchBar } from '../utils/ecosystem';
-import { getModeIconSvg, GuideOverlay } from './GuideOverlay';
 
 export type NeuroLabTab = 'overview' | 'courses' | 'telemetry' | 'transfer';
 
+/** NeuroLab vive como pestaña del Hub: el Hub pone la barra superior, la guía y el lanzamiento de juegos. */
 export interface NeuroLabCallbacks {
-  onBackToHub: () => void;
-  onLaunchMode: (modeId: GameModeId, practiceMode?: boolean, infiniteMode?: boolean) => void;
+  /** El Hub decide si abre antes el tutorial (GuideOverlay) o entra directo. */
+  onLaunchMode: (modeId: GameModeId) => void;
+  onOpenGuide: (modeId: GameModeId) => void;
+  /** Lleva a Academias Guiadas, subfiltro NeuroLab, donde están las 7 disciplinas. */
+  onShowAcademy: () => void;
   onStartDiagnostic: () => void;
   onStartDailySession: () => void;
   onStartCourseDay: (courseId: string, dayNumber: number, modeId: StandaloneGameId) => void;
@@ -82,7 +83,6 @@ export class NeuroLabView {
   private root: HTMLElement;
   private callbacks: NeuroLabCallbacks;
   private activeTab: NeuroLabTab = 'overview';
-  private activeGuide: GuideOverlay | null = null;
   private bannerNotice: string | null = null;
 
   // Transfer Mode (Evocación Relámpago) state
@@ -115,10 +115,15 @@ export class NeuroLabView {
     this.render();
   }
 
+  /** Re-monta el panel en un contenedor nuevo (el Hub repinta todo su DOM) conservando el estado. */
+  public attach(root: HTMLElement): void {
+    this.root = root;
+    this.render();
+    if (this.activeTab === 'transfer' && !this.transferRevealed) this.startTransferCard();
+  }
+
   public destroy(): void {
     this.stopTransferTimer();
-    this.activeGuide?.close(true);
-    this.activeGuide = null;
   }
 
   private stopTransferTimer(): void {
@@ -152,9 +157,7 @@ export class NeuroLabView {
   }
 
   public render(): void {
-    const profile = profileStore.get();
     const neuro = profileStore.getNeuro();
-    document.documentElement.setAttribute('data-theme', profile.settings.theme ?? 'night');
 
     const completedSteps = neuro.dailyPlan.steps.filter((s) => s.completed).length;
     const weakestPillar = [...NEURO_PILLARS].sort((a, b) => neuro.pillars[a] - neuro.pillars[b])[0];
@@ -186,26 +189,6 @@ export class NeuroLabView {
     }
 
     this.root.innerHTML = `
-      ${renderEcoSwitchBar('arena')}
-      <div class="oa-nl-wrap">
-        <header class="oa-topbar">
-          <div class="oa-brand">
-            <button type="button" class="oa-top-btn" id="oa-nl-back">${Icons.arrowLeft(16)}<span>Hub Arena</span></button>
-            <span class="oa-brand-mark">${Icons.neuroLab(22)}</span>
-            <span class="oa-brand-name">NEUROLAB</span>
-            <span class="oa-brand-tag">NEURONATION++ · 4 PILARES</span>
-          </div>
-          <div class="oa-topbar-right">
-            <button type="button" class="oa-top-btn" id="oa-nl-theme">
-              ${profile.settings.theme === 'day' ? Icons.sun(16) : Icons.moon(16)}<span>Tema: ${
-                profile.settings.theme === 'day' ? 'Día' : 'Noche'
-              }</span>
-            </button>
-            <div class="oa-streak-pill">${Icons.flame(16)}<span>${profile.dailyStreak} DÍAS</span></div>
-            <div class="oa-lvl-pill">NEUROSCORE ${neuro.neuroScore}</div>
-          </div>
-        </header>
-
         ${
           this.bannerNotice
             ? `<div class="oa-nl-card" style="border-color:var(--accent-cyan); padding:14px 18px; flex-direction:row; justify-content:space-between; align-items:center;">
@@ -217,7 +200,7 @@ export class NeuroLabView {
 
         <section class="oa-nl-hero">
           <div class="oa-nl-card">
-            <h1 class="oa-nl-hero-title">LABORATORIO COGNITIVO NEUROLAB</h1>
+            <h2 class="oa-nl-hero-title">LABORATORIO COGNITIVO NEUROLAB</h2>
             <p class="oa-nl-hero-sub">
               Entrenamiento científico adaptativo (niveles 1–300) sobre Memoria de Trabajo, Atención Sostenida, Velocidad de Procesamiento y Flexibilidad Ejecutiva.
               Tu pilar prioritario hoy es <strong>${NEURO_PILLAR_META[weakestPillar].label}</strong> (${neuro.pillars[weakestPillar]} pts).
@@ -254,7 +237,7 @@ export class NeuroLabView {
 
         <nav class="oa-nl-tabs" role="tablist" aria-label="Secciones de NeuroLab">
           <button type="button" class="oa-nl-tab ${this.activeTab === 'overview' ? 'is-active' : ''}" data-nl-tab="overview">
-            ${Icons.neuroLab(15)}<span>Sesión Diaria y Disciplinas</span>
+            ${Icons.neuroLab(15)}<span>Sesión Diaria</span>
           </button>
           <button type="button" class="oa-nl-tab ${this.activeTab === 'courses' ? 'is-active' : ''}" data-nl-tab="courses">
             ${Icons.layers(15)}<span>Cursos 14 / 28 Días</span>
@@ -270,7 +253,6 @@ export class NeuroLabView {
         <main id="oa-nl-tab-body">
           ${tabBodyHtml}
         </main>
-      </div>
     `;
 
     this.bindEvents();
@@ -302,37 +284,16 @@ export class NeuroLabView {
                   : 'Consolidación cognitiva'
               }</p>
             </div>
-            <button type="button" class="oa-btn oa-btn-sm ${step.completed ? '' : 'oa-btn-primary'}" data-nl-launch="${step.modeId}">
-              ${Icons.play(14)}<span>${step.completed ? 'Repetir' : 'Entrenar'}</span>
-            </button>
+            <div class="oa-nl-game-actions">
+              <button type="button" class="oa-btn oa-btn-sm ${step.completed ? '' : 'oa-btn-primary'}" data-nl-launch="${step.modeId}">
+                ${Icons.play(14)}<span>${step.completed ? 'Repetir' : 'Entrenar'}</span>
+              </button>
+              <button type="button" class="oa-btn oa-btn-sm" data-nl-guide="${step.modeId}">${Icons.help(14)}<span>Guía</span></button>
+            </div>
           </article>
         `;
       })
       .join('');
-
-    const coreCardsHtml = NEUROLAB_CORE_IDS.map((id) => {
-      const desc = GAME_CATALOG[id];
-      const microLvl = getMicroLevel(neuro, id);
-      return `
-        <article class="oa-nl-game-card" style="--tile-accent:${desc.accent}">
-          <div>
-            <div class="oa-nl-game-head">
-              <div class="oa-diamond-badge" style="--em-accent:${desc.accent}">
-                <span class="oa-diamond-ring"></span>
-                <span class="oa-diamond-core">${getModeIconSvg(id, 20)}</span>
-              </div>
-              <span class="oa-nl-lvl-tag">MICRO-NV ${microLvl}/300</span>
-            </div>
-            <h3>${desc.title}</h3>
-            <p>${desc.subtitle}</p>
-          </div>
-          <div class="oa-nl-game-actions">
-            <button type="button" class="oa-btn oa-btn-primary oa-btn-sm" data-nl-launch="${id}">${Icons.play(14)}<span>Jugar</span></button>
-            <button type="button" class="oa-btn oa-btn-sm" data-nl-guide="${id}">${Icons.help(14)}<span>Guía</span></button>
-          </div>
-        </article>
-      `;
-    }).join('');
 
     return `
       <div style="display:flex; flex-direction:column; gap:20px;">
@@ -348,12 +309,13 @@ export class NeuroLabView {
           </div>
         </section>
 
-        <section>
-          <div class="oa-sec-head">
+        <section class="oa-nl-card oa-nl-games-link">
+          <div class="oa-sec-head" style="margin:0;">
             <h2>7 DISCIPLINAS CIENTÍFICAS NEUROLAB</h2>
           </div>
-          <div class="oa-nl-games-grid">
-            ${coreCardsHtml}
+          <p class="oa-nl-hero-sub">Mackworth, Cadena de Cálculo, Color Craze, MOT, Pathfinder, Velocidad de Símbolos y Fluidez Verbal están en Academias Guiadas. Ahí las filtras, las buscas y abres su guía.</p>
+          <div class="oa-nl-cta-row">
+            <button type="button" class="oa-btn oa-btn-primary" id="oa-nl-show-academy">${Icons.neuroLab(15)}<span>Ver las 7 disciplinas</span></button>
           </div>
         </section>
       </div>
@@ -513,23 +475,14 @@ export class NeuroLabView {
   }
 
   private bindEvents(): void {
-    this.root.querySelector('#oa-nl-back')?.addEventListener('click', () => {
-      synthAudio.uiClick();
-      this.callbacks.onBackToHub();
-    });
-
     this.root.querySelector('#oa-nl-dismiss-notice')?.addEventListener('click', () => {
       this.bannerNotice = null;
       this.render();
     });
 
-    this.root.querySelector('#oa-nl-theme')?.addEventListener('click', () => {
+    this.root.querySelector('#oa-nl-show-academy')?.addEventListener('click', () => {
       synthAudio.uiClick();
-      const curr = profileStore.get().settings.theme;
-      const next = curr === 'day' ? 'night' : 'day';
-      profileStore.updateSettings({ theme: next });
-      document.documentElement.setAttribute('data-theme', next);
-      this.render();
+      this.callbacks.onShowAcademy();
     });
 
     this.root.querySelector('#oa-nl-start-daily')?.addEventListener('click', () => {
@@ -562,8 +515,7 @@ export class NeuroLabView {
       btn.addEventListener('click', () => {
         synthAudio.ensure();
         synthAudio.uiClick();
-        const mode = btn.dataset.nlLaunch as GameModeId;
-        this.callbacks.onLaunchMode(mode, false, false);
+        this.callbacks.onLaunchMode(btn.dataset.nlLaunch as GameModeId);
       });
     });
 
@@ -571,19 +523,7 @@ export class NeuroLabView {
       btn.addEventListener('click', () => {
         synthAudio.ensure();
         synthAudio.uiClick();
-        const mode = btn.dataset.nlGuide as GameModeId;
-        this.activeGuide?.close(true);
-        this.activeGuide = new GuideOverlay(this.root, mode, {
-          context: 'hub',
-          onStart: (chosenId, practiceMode, infiniteMode) => {
-            this.activeGuide = null;
-            this.callbacks.onLaunchMode(chosenId, practiceMode, infiniteMode);
-          },
-          onClose: () => {
-            this.activeGuide = null;
-          },
-        });
-        this.activeGuide.open();
+        this.callbacks.onOpenGuide(btn.dataset.nlGuide as GameModeId);
       });
     });
 

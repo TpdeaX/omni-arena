@@ -1,3 +1,4 @@
+import { createSelect } from '../ui/CustomControls';
 import { InstrumentTimbre, synthAudio } from '../audio/SynthAudio';
 import { Icons } from '../icons';
 import { GameContext, MiniGame, RunMetrics } from '../types';
@@ -282,15 +283,15 @@ export class PianoEar2DGame implements MiniGame {
     const renderConfig = () => {
       configHost.innerHTML = '';
       if (this.challengeKind === 'piece') {
-        const sel = document.createElement('select');
+        const sel = createSelect();
         sel.className = 'oa-mus-select';
         sel.setAttribute('aria-label', 'Elegir pieza del catálogo');
         GUIDED_MELODIES.forEach((m, idx) => {
-          const opt = document.createElement('option');
+          const opt = { value: '', textContent: '', selected: false };
           opt.value = String(idx);
           opt.textContent = `[${m.level}] ${m.title} · ${m.genre} (${m.bpm} BPM)`;
           if (idx === this.melodyIdx) opt.selected = true;
-          sel.appendChild(opt);
+          sel.addOption(opt);
         });
         sel.addEventListener('change', () => {
           this.melodyIdx = Number(sel.value);
@@ -314,15 +315,15 @@ export class PianoEar2DGame implements MiniGame {
         });
         configHost.append(sel, tempoRow);
       } else if (this.challengeKind === 'progression') {
-        const sel = document.createElement('select');
+        const sel = createSelect();
         sel.className = 'oa-mus-select';
         sel.setAttribute('aria-label', 'Elegir progresión');
         PIANO_PROGRESSIONS.forEach((p, idx) => {
-          const opt = document.createElement('option');
+          const opt = { value: '', textContent: '', selected: false };
           opt.value = String(idx);
           opt.textContent = `${p.title} (${p.genre} · ${p.bpm} BPM)`;
           if (idx === this.progIdx) opt.selected = true;
-          sel.appendChild(opt);
+          sel.addOption(opt);
         });
         sel.addEventListener('change', () => {
           this.progIdx = Number(sel.value);
@@ -478,15 +479,15 @@ export class PianoEar2DGame implements MiniGame {
       globalControls.appendChild(btn);
     });
 
-    const timbreSelect = document.createElement('select');
+    const timbreSelect = createSelect();
     timbreSelect.className = 'oa-rp-pill-btn';
     timbreSelect.setAttribute('aria-label', 'Timbre de instrumento');
     TIMBRE_OPTIONS.forEach((opt) => {
-      const o = document.createElement('option');
+      const o = { value: '', textContent: '', selected: false };
       o.value = opt.id;
       o.textContent = `Timbre: ${opt.label}`;
       if (opt.id === this.timbre) o.selected = true;
-      timbreSelect.appendChild(o);
+      timbreSelect.addOption(o);
     });
     timbreSelect.addEventListener('change', () => {
       this.timbre = timbreSelect.value as InstrumentTimbre;
@@ -919,17 +920,17 @@ export class PianoEar2DGame implements MiniGame {
     const row = document.createElement('div');
     row.className = 'oa-mus-toolbar-group';
 
-    const selector = document.createElement('select');
+    const selector = createSelect();
     selector.className = 'oa-mus-select';
     selector.setAttribute('aria-label', 'Elegir melodía guiada');
     selector.disabled = !this.isPractice;
     GUIDED_MELODIES.forEach((m, idx) => {
       if (this.isPractice && this.levelFilter !== 'Todas' && m.level !== this.levelFilter) return;
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `[${m.level}] ${m.title} · ${m.genre} (${m.bpm} BPM)`;
       if (idx === this.melodyIdx) opt.selected = true;
-      selector.appendChild(opt);
+      selector.addOption(opt);
     });
     selector.addEventListener('change', () => {
       this.melodyIdx = Number(selector.value);
@@ -1106,16 +1107,16 @@ export class PianoEar2DGame implements MiniGame {
     const row = document.createElement('div');
     row.className = 'oa-mus-toolbar-group';
 
-    const sel = document.createElement('select');
+    const sel = createSelect();
     sel.className = 'oa-mus-select';
     sel.setAttribute('aria-label', 'Elegir progresión armónica');
     sel.disabled = !this.isPractice;
     PIANO_PROGRESSIONS.forEach((p, idx) => {
-      const opt = document.createElement('option');
+      const opt = { value: '', textContent: '', selected: false };
       opt.value = String(idx);
       opt.textContent = `${p.title} (${p.genre} · ${p.bpm} BPM)`;
       if (idx === this.progIdx) opt.selected = true;
-      sel.appendChild(opt);
+      sel.addOption(opt);
     });
     sel.addEventListener('change', () => {
       this.progIdx = Number(sel.value);

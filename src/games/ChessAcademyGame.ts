@@ -40,9 +40,10 @@ type Phase = 'prep' | 'lesson' | 'duel';
 
 function renderChessPieceSvg(piece: ChessPiece): string {
   const isW = piece.color === 'w';
-  const fill = isW ? '#f8fafc' : '#1e293b';
-  const stroke = isW ? '#1e293b' : '#e2e8f0';
-  const detail = isW ? '#334155' : '#94a3b8';
+  // Colores desde los tokens de academy-board.css (día y noche); ver tests/board-contrast.test.ts.
+  const fill = isW ? 'var(--oa-pw-fill)' : 'var(--oa-pb-fill)';
+  const stroke = isW ? 'var(--oa-pw-line)' : 'var(--oa-pb-line)';
+  const detail = isW ? 'var(--oa-pw-detail)' : 'var(--oa-pb-detail)';
 
   let body = '';
   switch (piece.type) {

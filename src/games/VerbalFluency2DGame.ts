@@ -26,6 +26,8 @@ export class VerbalFluency2DGame implements MiniGame {
   private score = 0;
 
   private elapsed = 0;
+  /** Segundos restantes mostrando el resultado sobre la misma ronda (entrada bloqueada). */
+  private holdSec = 0;
   private readonly standaloneDuration = 65;
   private readonly isGauntletSlice: boolean;
   private paused = false;
@@ -61,12 +63,14 @@ export class VerbalFluency2DGame implements MiniGame {
     // Rotate mechanics every 2 rounds so all 3 verbal agility dimensions are exercised
     const mechanicIdx = Math.floor((this.roundNum - 1) / 2) % MECHANIC_ORDER.length;
     this.round = generateVerbalRound(MECHANIC_ORDER[mechanicIdx]);
+    this.feedbackTone = 'neutral';
+    this.feedbackText = 'Responde con rapidez y precisión léxica';
     this.roundStartMs = performance.now();
     this.render();
   }
 
   private submit(optionId: string): void {
-    if (this.paused || this.destroyed) return;
+    if (this.paused || this.destroyed || this.holdSec > 0) return;
     const rx = Math.max(120, Math.round(performance.now() - this.roundStartMs));
     this.reactionSamples.push(rx);
 
@@ -97,7 +101,6 @@ export class VerbalFluency2DGame implements MiniGame {
       }
     }
 
-    this.roundNum += 1;
     const total = this.hits + this.misses;
     const acc = total > 0 ? Math.round((this.hits / total) * 100) : 100;
     const avg = Math.round(this.reactionSamples.reduce((a, b) => a + b, 0) / this.reactionSamples.length);
@@ -105,25 +108,27 @@ export class VerbalFluency2DGame implements MiniGame {
       subStat: `PREC ${acc}% · MEDIA ${avg} ms · ACIERTOS ${this.hits}`,
     });
 
-    this.nextRound();
+    this.holdSec = 1.1;
+    this.render();
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
-    if (this.paused || this.destroyed) return;
+    if (this.paused || this.destroyed || e.repeat) return;
+    const code = e.code.replace('Numpad', 'Digit');
     if (this.round.kind === 'classify') {
-      if (e.code === 'ArrowLeft' || e.key === 's' || e.key === 'S' || e.code === 'Digit1') {
+      if (e.code === 'ArrowLeft' || e.key === 's' || e.key === 'S' || code === 'Digit1') {
         e.preventDefault();
         this.submit('yes');
         return;
       }
-      if (e.code === 'ArrowRight' || e.key === 'n' || e.key === 'N' || e.code === 'Digit2') {
+      if (e.code === 'ArrowRight' || e.key === 'n' || e.key === 'N' || code === 'Digit2') {
         e.preventDefault();
         this.submit('no');
         return;
       }
     }
     const map: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 };
-    const idx = map[e.code];
+    const idx = map[code];
     if (idx !== undefined && this.round.options[idx]) {
       e.preventDefault();
       this.submit(this.round.options[idx].id);
@@ -142,7 +147,7 @@ export class VerbalFluency2DGame implements MiniGame {
         <div class="oa-verbal-word">${this.round.stimulus}</div>
       </div>
 
-      <div class="oa-craze-feedback is-${this.feedbackTone}">${this.feedbackText}</div>
+      <div class="oa-craze-feedback is-${this.feedbackTone}" role="status">${this.feedbackText}</div>
 
       <div class="oa-neuro-options-grid ${isBinary ? 'is-binary' : ''}">
         ${this.round.options
@@ -150,7 +155,7 @@ export class VerbalFluency2DGame implements MiniGame {
             (opt, i) => `
           <button type="button" class="oa-neuro-opt-btn ${
             isBinary ? (opt.id === 'yes' ? 'is-yes' : 'is-no') : ''
-          }" data-vb-opt="${opt.id}">
+          }" data-vb-opt="${opt.id}" ${this.holdSec > 0 ? 'disabled' : ''}>
             <kbd>${isBinary ? (opt.id === 'yes' ? 'Izq / 1' : 'Der / 2') : i + 1}</kbd>
             <strong>${opt.label}</strong>
           </button>
@@ -168,6 +173,15 @@ export class VerbalFluency2DGame implements MiniGame {
   public update(dt: number): void {
     if (this.paused || this.destroyed) return;
     this.elapsed += dt;
+
+    if (this.holdSec > 0) {
+      this.holdSec -= dt;
+      if (this.holdSec <= 0) {
+        this.holdSec = 0;
+        this.roundNum += 1;
+        this.nextRound();
+      }
+    }
 
     if (!this.isGauntletSlice && !this.ctx.infiniteMode) {
       const left = Math.max(0, this.standaloneDuration - this.elapsed);

@@ -1,0 +1,221 @@
+/*
+ * Controles universales de CustomControls.ts: combobox sin <select> nativo y confirmaciones <dialog>.
+ * Escritorio: popover anclado al botón en el top-layer (no lo recortan modales ni overflow).
+ * Móvil (< 640px): hoja inferior con encabezado, cierre accesible y objetivos táctiles >= 44px.
+ */
+
+button[data-oa-select] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+button[data-oa-select]::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.75;
+}
+
+button[data-oa-select]:hover:not(:disabled),
+button[data-oa-select][aria-expanded='true'] {
+  border-color: var(--accent-cyan);
+}
+
+button[data-oa-select]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.oa-setting-row button[data-oa-select] {
+  min-width: 190px;
+}
+
+dialog.oa-select-menu,
+dialog.oa-confirm {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  color: var(--ink-primary);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  overflow: clip;
+  animation: oaDialogIn 0.18s ease-out;
+}
+
+dialog.oa-select-menu::backdrop {
+  background: rgba(7, 9, 14, 0.2);
+}
+
+dialog.oa-confirm::backdrop {
+  background: rgba(7, 9, 14, 0.7);
+}
+
+dialog.oa-select-menu {
+  inset: auto;
+  width: min(360px, calc(100vw - 16px));
+  max-height: min(60dvh, 420px);
+}
+
+dialog.oa-select-menu[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.oa-select-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+}
+
+.oa-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.oa-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oa-select-option:hover,
+.oa-select-option:focus-visible {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.oa-select-option[aria-selected='true'] {
+  background: var(--isom-course-soft);
+  border-color: var(--isom-course);
+}
+
+.oa-select-option[aria-selected='true']::after {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 10px;
+  margin-right: 3px;
+  border-right: 2px solid var(--isom-course);
+  border-bottom: 2px solid var(--isom-course);
+  transform: rotate(40deg);
+}
+
+dialog.oa-confirm {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px;
+}
+
+dialog.oa-confirm[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+dialog.oa-confirm h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+dialog.oa-confirm p {
+  margin: 0;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+@keyframes oaDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 639px) {
+  dialog.oa-select-menu {
+    inset: auto 0 0 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    max-height: 70dvh;
+    border-radius: 16px 16px 0 0;
+    animation-name: oaSheetIn;
+  }
+
+  .oa-select-option,
+  dialog.oa-confirm .oa-btn {
+    min-height: 44px;
+  }
+
+  .oa-select-head .oa-btn {
+    min-height: 44px;
+  }
+}
+
+@keyframes oaSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.oa-select-menu,
+  dialog.oa-confirm {
+    animation-name: oaDialogFade;
+  }
+  @keyframes oaDialogFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

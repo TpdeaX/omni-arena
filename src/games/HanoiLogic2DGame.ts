@@ -253,6 +253,8 @@ export class HanoiLogic2DGame implements MiniGame {
     this.traceStepIdx = -1;
     this.errors = 0;
     this.hits = 0;
+    // Reiniciar la torre también descuenta del marcador los puntos del intento anterior.
+    if (this.score > 0) this.ctx.addScore(-this.score);
     this.score = 0;
     this.elapsed = 0;
 
@@ -463,6 +465,8 @@ export class HanoiLogic2DGame implements MiniGame {
 
     const opt = optimalMovesCount(this.numDisks);
 
+    const focusedTower = Array.from(document.querySelectorAll('.oa-hanoi-tower')).indexOf(document.activeElement!);
+
     const wrap = document.createElement('div');
     wrap.className = 'oa-hanoi-wrap';
 
@@ -481,7 +485,16 @@ export class HanoiLogic2DGame implements MiniGame {
     errChip.className = `oa-intel-stat-chip${this.errors > 0 ? ' is-danger' : ''}`;
     errChip.textContent = `Discos: ${this.numDisks} · Errores: ${this.errors}`;
 
-    meta.append(movesChip, errChip);
+    const selChip = document.createElement('span');
+    selChip.className = 'oa-intel-stat-chip';
+    selChip.setAttribute('role', 'status');
+    const from = this.traceActive ? null : this.selectedTower;
+    selChip.textContent =
+      from === null
+        ? 'Elige una torre de origen (1/2/3 o flechas + Enter)'
+        : `Disco ${shownState.towers[from][shownState.towers[from].length - 1]} seleccionado (torre ${TOWER_NAMES[from]})`;
+
+    meta.append(movesChip, errChip, selChip);
 
     // 3 Towers
     const stage = document.createElement('div');
@@ -579,6 +592,7 @@ export class HanoiLogic2DGame implements MiniGame {
 
     wrap.append(meta, stage);
     this.stageEl.appendChild(wrap);
+    if (focusedTower >= 0) stage.querySelectorAll<HTMLButtonElement>('.oa-hanoi-tower')[focusedTower]?.focus();
 
     this.renderSidePanels(activeStep);
   }
@@ -768,6 +782,16 @@ export class HanoiLogic2DGame implements MiniGame {
       return;
     }
 
+    // Flechas mueven el foco entre torres; Enter/Espacio activan el botón enfocado.
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const towers = Array.from(document.querySelectorAll<HTMLButtonElement>('.oa-hanoi-tower'));
+      const cur = towers.indexOf(document.activeElement as HTMLButtonElement);
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      towers[cur < 0 ? 0 : (cur + dir + 3) % 3]?.focus();
+      return;
+    }
+
     if (e.key === '1' || e.key === '2' || e.key === '3') {
       e.preventDefault();
       this.handleTowerClick((Number(e.key) - 1) as TowerIndex);
@@ -828,6 +852,8 @@ export class HanoiLogic2DGame implements MiniGame {
       accuracy: Math.round((this.hits / Math.max(1, this.hits + this.errors)) * 100),
       hits: this.hits,
       misses: this.errors,
+      moves: this.state?.moves ?? 0,
+      optimalMoves: opt,
       puzzlesSolved: survived ? 1 : 0,
       survived,
       axisPerformances: {
